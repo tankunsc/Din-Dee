@@ -1,0 +1,316 @@
+// Din-Dee app logic (uses GROUPS and DB from plants.js)
+{
+const KEY='dindee.v1';
+
+/* ---------- icons ---------- */
+const ICONS={
+ sprout:'<path d="M12 21v-9"/><path d="M12 12C7.5 12 5 9.5 5 5c4.5 0 7 2.5 7 7z"/><path d="M12 14c0-4 2.5-6.5 7-6.5 0 4.5-2.5 6.5-7 6.5z"/>',
+ leaf:'<path d="M4.5 19.5C4.5 10 10 4 20 4c0 10-6 15.5-15.5 15.5z"/><path d="M4.5 19.5 14 10M9.5 14.5h4M12 12V8.5"/>',
+ heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4 4 0 0 1 12 7.4a4 4 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/><path d="M12 20v-9"/>',
+ cactus:'<path d="M10 21V5.5a2 2 0 0 1 4 0V21"/><path d="M14 13h2a2 2 0 0 0 2-2V8"/><path d="M10 11H8a2 2 0 0 1-2-2V7"/><path d="M5 21h14"/>',
+ succulent:'<path d="M12 20c-4.5 0-7.5-3-7.5-6.5 3 0 5.5 1.2 7.5 3.5 2-2.3 4.5-3.5 7.5-3.5 0 3.5-3 6.5-7.5 6.5z"/><path d="M12 17c-2.2-2.3-3-5.5-1.8-9.5 1 .8 1.6 1.8 1.8 2.8.2-1 .8-2 1.8-2.8 1.2 4-.4 7.2-1.8 9.5z"/>',
+ flower:'<circle cx="12" cy="7.5" r="2"/><path d="M12 5.5C10.5 2.5 13.5 2.5 12 5.5zM14 7.5c3-1.5 3 1.5 0 0zM10 7.5c-3-1.5-3 1.5 0 0zM12 9.5c1.5 3-1.5 3 0 0z"/><path d="M12 11v10M12 17.5c-1.5-2-3.5-2.5-5-1.5M12 15.5c1.5-2 3.5-2.5 5-1.5"/>',
+ herb:'<path d="M12 21V7"/><path d="M12 10c-3 0-5-2-5-5 3 0 5 2 5 5zM12 14c3 0 5-2 5-5-3 0-5 2-5 5zM12 18c-3 0-5-2-5-5 3 0 5 2 5 5z"/>',
+ fern:'<path d="M6 21C8 14 12 7.5 19 3"/><path d="M8.6 15.5 5.5 14.6M10.4 12.4 7.6 10.6M12.6 9.6 11 6.8M15 7l-.6-3M9.6 16.2l2.6 1.6M11.6 13l3.2.8M13.8 10.2l3.2-.2M16.2 7.6 19 6.4"/>',
+ grass:'<path d="M12 20c-.5-6-3.5-10-8.5-11M12 20c.5-6 3.5-10 8.5-11M12 20V5"/><path d="M8 21h8"/>',
+ tree:'<path d="M12 21v-7"/><path d="M12 14c-4 0-6.5-2.4-6.5-5.5S8 3 12 3s6.5 2.4 6.5 5.5S16 14 12 14z"/><path d="M12 14l-2.5-2.5M12 12l2.5-2.5"/>'
+};
+const DROP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-6.5 7-6.5 11.2a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3z"/></svg>';
+// little potted plant drawn in the summary card
+const ART='<svg class="art" viewBox="0 0 88 96" aria-hidden="true"><path d="M44 58V30" style="stroke:var(--green);stroke-width:3;stroke-linecap:round;fill:none"/><path d="M44 42c-12 0-20-7-20-19 12 0 20 7 20 19z" style="fill:var(--green)"/><path d="M44 48c0-11 8-18 21-18 0 11-8 18-21 18z" style="fill:var(--leaf)"/><path d="M24 58h40l-5 32H29z" style="fill:var(--card);stroke:var(--deep);stroke-width:2.5;stroke-linejoin:round"/><path d="M21 58h46" style="stroke:var(--deep);stroke-width:3;stroke-linecap:round"/><path d="M70 10s-5 6-5 9.5a5 5 0 0 0 10 0C75 16 70 10 70 10z" style="fill:var(--wet);opacity:.75"/></svg>';
+const svgIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||ICONS.sprout}</svg>`;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const typeOf=id=>DB.find(t=>t.id===id);
+const find=id=>plants.find(p=>p.id===id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ago=t=>{if(!t)return'never';const s=(Date.now()-t)/1000;if(s<60)return'just now';const m=s/60;if(m<60)return Math.floor(m)+' min ago';const h=m/60;if(h<24)return Math.floor(h)+' h ago';const d=Math.floor(h/24);return d+(d>1?' days ago':' day ago')};
+const avatar=(p,cls='av')=>`<span class="${cls}">${p.img?`<img src="${esc(p.img)}" alt="">`:svgIcon(p.icon)}</span>`;
+const typeLine=t=>t?esc(t.en)+(t.th?' · '+esc(t.th):''):'Custom plant';
+const status=p=>p.moisture<p.min?'dry':p.moisture>p.max?'wet':'ok';
+const statusText={dry:'Thirsty',ok:'Happy',wet:'Too wet'};
+const hr=new Date().getHours();
+const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+
+/* ---------- data ---------- */
+function makeHist(start,rate){const h=[];let m=start+rate*40;for(let i=0;i<40;i++){h.push(Math.round(m*10)/10);m-=rate*(.7+Math.random()*.6)}return h}
+function seed(){
+  const now=Date.now();
+  return [
+    {id:uid(),name:'Monty',typeId:'monstera',icon:'leaf',img:'',min:35,max:60,moisture:52,auto:false,last:now-26*36e5,hist:makeHist(52,.4)},
+    {id:uid(),name:'Krapao',typeId:'holybasil',icon:'herb',img:'',min:40,max:65,moisture:36,auto:false,last:now-31*36e5,hist:makeHist(36,.4)},
+    {id:uid(),name:'Spike',typeId:'snake',icon:'grass',img:'',min:15,max:40,moisture:24,auto:true,last:now-9*864e5,hist:makeHist(24,.26)},
+    {id:uid(),name:'Lily',typeId:'peacelily',icon:'flower',img:'',min:45,max:75,moisture:63,auto:true,last:now-5*36e5,hist:makeHist(63,.55)}
+  ];
+}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d)&&d.length)return d}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(plants.map(({watering,_g,...p})=>p)))}catch(e){}}
+let plants=load();
+plants.forEach(p=>p.watering=false);
+
+/* ---------- plant list ---------- */
+const C=2*Math.PI*26; // ring circumference
+// 'a' = needs attention, 'b' = doing fine. A plant keeps its group while watering so rows don't jump.
+function groupOf(p){if(!p.watering||!p._g)p._g=status(p)==='ok'?'b':'a';return p._g}
+const groupSig=()=>plants.map(p=>p.id+groupOf(p)).join();
+let sig='';
+
+function rowHTML(p){
+  return `<li class="row" data-id="${p.id}">
+    <button class="rowmain" data-act="open"><span class="ring"><svg class="arc" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="trk"/><circle cx="30" cy="30" r="26" class="val" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}"/></svg>${avatar(p)}</span>
+      <span class="txt"><b>${esc(p.name)}</b><small><span class="st"></span> · <span class="pc"></span><span class="au"></span></small></span></button>
+    <button class="wbtn" data-act="water" aria-label="Water ${esc(p.name)}">${DROP}</button></li>`;
+}
+function render(){
+  sig=groupSig();
+  const el=$('#list');
+  if(!plants.length){
+    el.innerHTML=`<div class="empty"><h2>No plants yet</h2><p>Add a plant to start checking its soil.</p><button class="btn" data-add>Add plant</button></div>`;
+  }else{
+    const a=plants.filter(p=>p._g==='a'),b=plants.filter(p=>p._g==='b');
+    el.innerHTML=(a.length?`<h2 class="sec">Needs attention <span class="n">${a.length}</span></h2><ul class="list">${a.map(rowHTML).join('')}</ul>`:'')
+      +(b.length?`<h2 class="sec">${a.length?'Doing fine':'Your plants'}</h2><ul class="list">${b.map(rowHTML).join('')}</ul>`:'');
+  }
+  live();
+}
+// updates numbers in place every tick (no full redraw, so buttons keep focus)
+function live(){
+  if(groupSig()!==sig)return render();
+  for(const p of plants){
+    const r=document.querySelector(`.row[data-id="${p.id}"]`);if(!r)continue;
+    const s=status(p);
+    r.className='row '+s+(p.watering?' busy':'');
+    r.querySelector('.val').style.strokeDashoffset=(C*(1-clamp(p.moisture,0,100)/100)).toFixed(1);
+    r.querySelector('.st').textContent=p.watering?'Watering':statusText[s];
+    r.querySelector('.pc').textContent=Math.round(p.moisture)+'%';
+    r.querySelector('.au').textContent=p.auto?' · Auto':'';
+    r.querySelector('.wbtn').disabled=p.watering;
+  }
+  today();
+  if(openId&&$('#detailDlg').open)liveDetail();
+}
+
+/* ---------- summary card ---------- */
+let lastToday='';
+function today(){
+  const dry=plants.filter(p=>status(p)==='dry'&&!p.watering),wet=plants.filter(p=>status(p)==='wet'&&!p.watering);
+  const autoN=plants.filter(p=>p.auto).length,busy=plants.some(p=>p.watering);
+  let head,btn='';
+  if(!plants.length)head='Add your first plant';
+  else if(dry.length===1){head=`${dry[0].name} is thirsty`;btn=`Water ${dry[0].name}`}
+  else if(dry.length>1){head=`${dry.length} plants are thirsty`;btn=`Water all ${dry.length}`}
+  else if(busy)head='Watering…';
+  else if(wet.length===1)head=`${wet[0].name} is too wet`;
+  else if(wet.length>1)head=`${wet.length} plants are too wet`;
+  else head=plants.length===1?'Your plant is happy':`All ${plants.length} plants are happy`;
+  const meta=plants.length?`${plants.length} plant${plants.length>1?'s':''} · ${autoN} on auto watering`:'Tap + to get started';
+  const html=`<div><p class="hello">${greet}</p><h1>${esc(head)}</h1><p class="meta">${meta}</p>${btn?`<button class="btn" id="waterAll">${DROP}${esc(btn)}</button>`:''}</div>${ART}`;
+  if(html!==lastToday){$('#today').innerHTML=html;lastToday=html}
+}
+$('#today').addEventListener('click',e=>{if(e.target.closest('#waterAll'))plants.filter(p=>status(p)==='dry').forEach(p=>water(p,false))});
+
+/* ---------- watering ---------- */
+function water(p,isAuto){
+  if(p.watering)return;
+  groupOf(p);p.watering=true;live();
+  const target=Math.min(p.max-3,100);
+  const iv=setInterval(()=>{
+    p.moisture=Math.min(target,p.moisture+2.2);
+    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.last=Date.now();save();toast(isAuto?`Auto watered ${p.name}`:`${p.name} has been watered`)}
+    live();
+  },110);
+}
+
+$('#list').addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const p=find(a.closest('.row').dataset.id);if(!p)return;
+  if(a.dataset.act==='water')water(p,false);
+  if(a.dataset.act==='open')openDetail(p.id);
+});
+
+/* simulated sensor: soil dries a little every 2 seconds (the ESP32 replaces this later) */
+let ticks=0;
+setInterval(()=>{
+  for(const p of plants){
+    if(p.watering)continue;
+    const t=typeOf(p.typeId),rate=GROUPS[t?t.g:'mod'].rate;
+    p.moisture=clamp(p.moisture-rate*(.7+Math.random()*.6),0,100);
+    p.hist.push(Math.round(p.moisture*10)/10);if(p.hist.length>60)p.hist.shift();
+    if(p.auto&&p.moisture<p.min)water(p,true);
+  }
+  live();if(++ticks%5===0)save();
+},2000);
+
+/* ---------- toasts ---------- */
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- details sheet ---------- */
+let openId=null;
+function openDetail(id){
+  const p=find(id);if(!p)return;openId=id;
+  const t=typeOf(p.typeId);
+  $('#detailBody').innerHTML=`
+    <div class="dtop">${avatar(p)}<div><h2>${esc(p.name)}</h2><p>${typeLine(t)}</p></div></div>
+    <div class="gauge">
+      <div class="num"><b id="dPct"></b><span class="pill" id="dPill"></span></div>
+      <div class="track" aria-hidden="true"><i class="band" style="left:${p.min}%;width:${p.max-p.min}%"></i><i class="fill" id="dFill"></i></div>
+      <div class="scale"><span>Dry</span><span>Ideal ${p.min}–${p.max}%</span><span>Wet</span></div>
+    </div>
+    <button class="btn wide" id="dWater">${DROP}<span>Water now</span></button>
+    <label class="setting"><span><b>Auto watering</b><small>Waters by itself below ${p.min}%</small></span><input type="checkbox" id="dAuto" ${p.auto?'checked':''}><span class="sw"></span></label>
+    <div class="chart"><div class="cap"><span>Recent moisture</span><span id="dLast"></span></div><div id="dChart"></div></div>
+    ${t?`<div class="care"><h3>Care</h3><p><span class="k">Light:</span> ${esc(t.light)}</p><p>${esc(t.tip)}</p></div>`:''}
+    <div class="two"><button class="btn ghost" id="editBtn">Edit</button><button class="btn danger" id="delBtn">Delete</button></div>`;
+  $('#dWater').onclick=()=>water(p,false);
+  $('#dAuto').onchange=e=>{p.auto=e.target.checked;save();live();toast(p.auto?`Auto watering on for ${p.name}`:`Auto watering off for ${p.name}`)};
+  $('#editBtn').onclick=()=>{$('#detailDlg').close();openForm(null,id)};
+  let armed=false;
+  $('#delBtn').onclick=()=>{
+    if(!armed){armed=true;$('#delBtn').classList.add('sure');$('#delBtn').textContent='Tap again';return}
+    plants=plants.filter(x=>x.id!==id);save();$('#detailDlg').close();render();toast(`${p.name} removed`);
+  };
+  liveDetail();
+  $('#detailDlg').showModal();
+}
+function spark(p){
+  const hs=p.hist.slice(-60),n=hs.length;if(n<2)return'';
+  const pts=hs.map((v,i)=>`${(i/(n-1)*300).toFixed(1)},${(100-v).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Moisture over recent readings"><rect x="0" y="${100-p.max}" width="300" height="${p.max-p.min}" style="fill:var(--band)"/><polyline points="${pts}" style="fill:none;stroke:var(--green);stroke-width:2.5;stroke-linejoin:round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function liveDetail(){
+  const p=find(openId);if(!p)return;
+  const s=p.watering?'busy':status(p);
+  $('#dPct').textContent=Math.round(p.moisture)+'%';
+  const pill=$('#dPill');pill.className='pill '+s;pill.textContent=p.watering?'Watering':statusText[s];
+  const f=$('#dFill');f.className='fill '+s;f.style.width=`calc(${clamp(p.moisture,0,100)}% - 6px)`;
+  $('#dChart').innerHTML=spark(p);
+  $('#dLast').textContent='Watered '+ago(p.last);
+  const b=$('#dWater');b.disabled=p.watering;b.classList.toggle('busy',p.watering);b.querySelector('span').textContent=p.watering?'Watering…':'Water now';
+}
+$('#detailDlg').addEventListener('close',()=>{openId=null});
+
+/* ---------- add / edit sheet ---------- */
+let editId=null,fType=null,fImg='',active=-1;
+$('#fIcons').innerHTML=Object.keys(ICONS).map((k,i)=>`<label><input type="radio" name="icon" value="${k}" aria-label="${k}" ${i===0?'checked':''}>${svgIcon(k)}</label>`).join('');
+const iconVal=()=>(document.querySelector('input[name=icon]:checked')||{}).value||'sprout';
+function preview(){$('#fPreview').innerHTML=fImg?`<img src="${fImg}" alt="">`:svgIcon(iconVal());$('#fNoPhoto').hidden=!fImg}
+$('#fIcons').addEventListener('change',preview);
+$('#fPhoto').addEventListener('change',e=>{
+  // shrink the photo to 240px so it fits in storage
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=240,k=Math.max(s/im.width,s/im.height);c.width=c.height=s;c.getContext('2d').drawImage(im,(s-im.width*k)/2,(s-im.height*k)/2,im.width*k,im.height*k);fImg=c.toDataURL('image/jpeg',.82);preview()};im.src=r.result};
+  r.readAsDataURL(f);e.target.value='';
+});
+$('#fNoPhoto').onclick=()=>{fImg='';preview()};
+
+function setRange(min,max){$('#fMin').value=min;$('#fMax').value=max;outs()}
+function outs(){$('#oMin').textContent=$('#fMin').value+'%';$('#oMax').textContent=$('#fMax').value+'%'}
+function custom(){const on=$('#fCustom').checked;$('#rangeBox').hidden=!on;if(!on&&fType)setRange(fType.min,fType.max)}
+$('#fMin').oninput=$('#fMax').oninput=outs;
+$('#fCustom').onchange=custom;
+
+function typeInfo(){
+  const el=$('#typeInfo');if(!fType){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<b>${GROUPS[fType.g].label}</b> · water below ${fType.min}%, stop at ${fType.max}%`;
+}
+function list(q){
+  q=q.trim().toLowerCase();
+  const res=DB.filter(t=>!q||(t.en+' '+t.th+' '+t.sci).toLowerCase().includes(q));
+  active=-1;
+  $('#typeList').innerHTML=res.map(t=>`<li role="option" id="opt-${t.id}" data-id="${t.id}"><span>${esc(t.en)}${t.th?` <small>${esc(t.th)}</small>`:''}</span><small>${t.min}–${t.max}%</small></li>`).join('')
+    +`<li role="option" id="opt-custom" data-id="custom"><span>Other plant</span><small>set my own</small></li>`;
+  $('#typeList').hidden=false;$('#fType').setAttribute('aria-expanded','true');
+}
+function closeList(){$('#typeList').hidden=true;$('#fType').setAttribute('aria-expanded','false');$('#fType').removeAttribute('aria-activedescendant')}
+function pick(id){
+  if(id==='custom'){fType=null;$('#fType').value='Other plant';$('#fCustom').checked=true;custom()}
+  else{
+    fType=typeOf(id);$('#fType').value=fType.en;
+    if(!$('#fCustom').checked)setRange(fType.min,fType.max);
+    const r=document.querySelector(`input[name=icon][value="${fType.icon}"]`);if(r&&!editId){r.checked=true;preview()}
+  }
+  typeInfo();closeList();
+}
+$('#fType').addEventListener('focus',e=>list(fType&&e.target.value===fType.en?'':e.target.value));
+$('#fType').addEventListener('input',e=>list(e.target.value));
+$('#fType').addEventListener('keydown',e=>{
+  const items=[...$('#typeList').children];if($('#typeList').hidden)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=clamp(active+(e.key==='ArrowDown'?1:-1),0,items.length-1);items.forEach((li,i)=>li.setAttribute('aria-selected',i===active));items[active].scrollIntoView({block:'nearest'});$('#fType').setAttribute('aria-activedescendant',items[active].id)}
+  if(e.key==='Enter'&&active>=0){e.preventDefault();pick(items[active].dataset.id)}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeList()}
+});
+$('#typeList').addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(li.dataset.id)}});
+$('#fType').addEventListener('blur',()=>setTimeout(closeList,150));
+
+function openForm(typeId,id){
+  editId=id||null;const p=id&&find(id);
+  $('#formTitle').textContent=p?'Edit plant':'Add plant';$('#fSave').textContent=p?'Save changes':'Add plant';
+  fType=typeOf(p?p.typeId:typeId)||null;fImg=p?p.img:'';
+  $('#fName').value=p?p.name:'';
+  $('#fType').value=fType?fType.en:(p?'Other plant':'');
+  const ic=document.querySelector(`input[name=icon][value="${p?p.icon:(fType?fType.icon:'sprout')}"]`);if(ic)ic.checked=true;
+  $('#fCustom').checked=p?(!fType||p.min!==fType.min||p.max!==fType.max):false;
+  setRange(p?p.min:(fType?fType.min:35),p?p.max:(fType?fType.max:60));
+  $('#fAuto').checked=p?p.auto:false;$('#fErr').hidden=true;
+  custom();typeInfo();preview();closeList();
+  $('#formDlg').showModal();
+}
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('#fName').value.trim(),min=+$('#fMin').value,max=+$('#fMax').value;
+  let msg='';
+  if(!name)msg='Give your plant a name.';
+  else if(!fType&&$('#fType').value.trim()!=='Other plant')msg='Pick a plant type from the list, or choose "Other plant".';
+  else if(max-min<10)msg='Keep at least 10% between "water below" and "stop at".';
+  if(msg){$('#fErr').textContent=msg;$('#fErr').hidden=false;return}
+  const data={name,typeId:fType?fType.id:'custom',icon:iconVal(),img:fImg,min,max,auto:$('#fAuto').checked};
+  if(editId){Object.assign(find(editId),data);toast(`${name} updated`)}
+  else{const m=Math.round((min+max)/2);plants.unshift({id:uid(),...data,moisture:m,last:0,hist:[m],watering:false});toast(`${name} added`)}
+  save();$('#formDlg').close();location.hash='plants';render();
+});
+
+/* close buttons, tap outside to close, and every "add" button */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+document.addEventListener('click',e=>{if(e.target.closest('[data-add]'))openForm()});
+
+/* ---------- plant guide ---------- */
+let gFilter='all';
+$('#libChips').innerHTML=[['all','All']].concat(Object.entries(GROUPS).map(([k,v])=>[k,v.label])).map(([k,l])=>`<button class="chip" data-g="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('');
+$('#groupKey').innerHTML=Object.entries(GROUPS).map(([k,g])=>{
+  const ts=DB.filter(t=>t.g===k),mn=Math.min(...ts.map(t=>t.min)),mx=Math.max(...ts.map(t=>t.max));
+  return `<div class="grp"><b>${g.label}</b> · ${mn}–${mx}%<div class="mini"><i style="left:${mn}%;width:${mx-mn}%"></i></div>${g.desc}</div>`;
+}).join('');
+function renderLib(){
+  const q=$('#libSearch').value.trim().toLowerCase();
+  const res=DB.filter(t=>(gFilter==='all'||t.g===gFilter)&&(!q||(t.en+' '+t.th+' '+t.sci).toLowerCase().includes(q)));
+  $('#lib').innerHTML=res.length?res.map(t=>`<li><details class="trow"><summary><span class="av">${svgIcon(t.icon)}</span><span class="txt"><b>${esc(t.en)}</b><small>${t.th?esc(t.th):`<i>${esc(t.sci)}</i>`}</small></span><span class="rng">${t.min}–${t.max}%</span></summary>
+    <div class="tbody"><p><span class="k">${GROUPS[t.g].label} · Light:</span> ${esc(t.light)}</p><p>${esc(t.tip)}</p><button class="btn" data-pick="${t.id}">Add to my plants</button></div></details></li>`).join('')
+    :`<li class="empty"><h2>No match</h2><p>Add it as "Other plant" with your own range.</p></li>`;
+}
+$('#libSearch').oninput=renderLib;
+$('#libChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;gFilter=c.dataset.g;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));renderLib()};
+$('#lib').onclick=e=>{const b=e.target.closest('[data-pick]');if(b)openForm(b.dataset.pick)};
+
+/* ---------- pages ---------- */
+function route(){
+  const lib=location.hash==='#library';
+  $('#viewPlants').hidden=lib;$('#viewLib').hidden=!lib;
+  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===(lib?'library':'plants'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- test buttons (bottom of the page) ---------- */
+const root=document.documentElement;
+function isDark(){return root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function themeLabel(){$('#themeBtn').textContent=isDark()?'Switch to light theme':'Switch to dark theme'}
+$('#themeBtn').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';themeLabel()};
+$('#resetBtn').onclick=()=>{plants=seed();save();render();toast('Sample data restored')};
+
+themeLabel();render();renderLib();route();
+}

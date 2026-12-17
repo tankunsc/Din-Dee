@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2e7d4f">
+<title>Din-Dee</title>
+<meta name="claude:search" content="Din-Dee is a mobile-first prototype app for a smart soil-moisture device. A short summary says which plants are thirsty, and a clean list shows each plant with a moisture ring and a one-tap water button. Tapping a plant opens a sheet with its moisture, auto watering switch, history and care tips. A plant guide lists about thirty common plant types with watering ranges. Green and white, calm, like a plant-care companion app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top"><div class="bar">
+  <a class="logo" href="#plants" aria-label="Din-Dee home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5S5.5 14 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 14 16 2.5 16 2.5z" style="fill:var(--green)"/><path d="M16 26v-8m0 2c-3.2 0-5.2-2-5.2-5.2 3.2 0 5.2 2 5.2 5.2zm0-1.6c0-3 2-4.8 5-4.8 0 3-2 4.8-5 4.8z" style="fill:none;stroke:var(--on);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"/></svg>
+    Din-Dee
+  </a>
+  <nav class="topnav"><a href="#plants" data-nav="plants">My plants</a><a href="#library" data-nav="library">Plant guide</a></nav>
+  <button class="btn topadd" data-add>+ Add plant</button>
+</div></header>
+
+<main id="viewPlants" class="app">
+  <section class="today" id="today" aria-live="polite"></section>
+  <div id="list"></div>
+  <footer class="foot">
+    <p>Demo data. The Din-Dee sensor isn't connected yet.</p>
+    <div><button id="themeBtn">Switch theme</button><button id="resetBtn">Reset sample data</button></div>
+  </footer>
+</main>
+
+<main id="viewLib" class="app" hidden>
+  <section class="ghead">
+    <h1>Plant guide</h1>
+    <input class="search" id="libSearch" type="search" placeholder="Search plants" aria-label="Search plant types">
+    <div class="chips" id="libChips"></div>
+  </section>
+  <details class="explain">
+    <summary>What do the numbers mean?</summary>
+    <p>Din-Dee waters when moisture drops below the first number and stops at the second. 0% is bone dry, 100% is soaking wet. These are starting values, so adjust them after a week with your plant.</p>
+    <div id="groupKey"></div>
+  </details>
+  <ul class="list" id="lib"></ul>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <a href="#plants" data-nav="plants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13h12l-1.5 8h-9z"/><path d="M12 13V8"/><path d="M12 9c-3 0-4.5-1.5-4.5-4.5C10.5 4.5 12 6 12 9zM12 10.5c0-2.6 1.4-4 4.2-4 0 2.6-1.4 4-4.2 4z"/></svg><span>My plants</span></a>
+  <button class="fab" data-add aria-label="Add plant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#library" data-nav="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>Plant guide</span></a>
+</nav>
+
+<!-- plant details sheet -->
+<dialog id="detailDlg" aria-label="Plant details">
+  <div class="sh"><span class="grab"></span><span></span><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db" id="detailBody"></div>
+</dialog>
+
+<!-- add / edit sheet -->
+<dialog id="formDlg" aria-labelledby="formTitle">
+<form id="form" novalidate>
+  <div class="sh"><span class="grab"></span><h2 id="formTitle">Add plant</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db">
+    <div class="pick">
+      <span class="av big" id="fPreview"></span>
+      <div class="pbtns">
+        <label class="btn ghost sm" for="fPhoto">Upload photo</label>
+        <input id="fPhoto" type="file" accept="image/*" hidden>
+        <button type="button" class="btn ghost sm" id="fNoPhoto" hidden>Remove photo</button>
+      </div>
+    </div>
+    <div class="icons" id="fIcons" role="radiogroup" aria-label="Icon"></div>
+    <div class="field"><label for="fName">Name</label><input class="inp" id="fName" maxlength="30" placeholder="e.g. Monty" autocomplete="off"></div>
+    <div class="field"><label for="fType">Plant type</label>
+      <div class="combo">
+        <input class="inp" id="fType" role="combobox" aria-expanded="false" aria-controls="typeList" aria-autocomplete="list" placeholder="Search plant types" autocomplete="off">
+        <ul id="typeList" role="listbox" hidden></ul>
+      </div>
+      <p class="tinfo" id="typeInfo" hidden></p>
+    </div>
+    <label class="setting"><span><b>Customize watering</b><small>Set your own moisture range</small></span><input type="checkbox" id="fCustom"><span class="sw"></span></label>
+    <div class="rangebox" id="rangeBox" hidden>
+      <div class="rrow"><label for="fMin">Water below</label><output id="oMin">40%</output></div>
+      <input type="range" id="fMin" min="0" max="95" step="1">
+      <div class="rrow"><label for="fMax">Stop at</label><output id="oMax">65%</output></div>
+      <input type="range" id="fMax" min="5" max="100" step="1">
+    </div>
+    <label class="setting"><span><b>Auto watering</b><small>Din-Dee waters it for you</small></span><input type="checkbox" id="fAuto"><span class="sw"></span></label>
+    <p class="err" id="fErr" hidden></p>
+  </div>
+  <div class="df"><button type="submit" class="btn wide" id="fSave">Add plant</button></div>
+</form>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="plants.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
