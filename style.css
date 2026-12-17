@@ -92,9 +92,12 @@ button{cursor:pointer}
 .wbtn>.ic,.wbtn>.tick{grid-area:1/1;position:relative;z-index:2;display:grid;transition:opacity .2s,transform .2s}
 .wfill{display:flex}
 .wfill>.ic,.wfill>.lbl{position:relative;z-index:2;display:inline-flex}
+.wfill>.ic{margin-left:-26px} /* icon sits beside the text without pushing it off centre */
 .tick{opacity:0;transform:scale(.5)}
 .liq{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:1}
-.lvl{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,0%);background:var(--water);transition:height .3s linear}
+/* the water is a full-size layer pushed down out of view; --f is how full it is (0 to 1).
+   The extra 14px pushes the wave on top out of view too when it's empty. */
+.lvl{position:absolute;inset:0;background:var(--water);transform:translateY(calc((100% + 14px) * (1 - var(--f,0))));transition:transform .3s linear}
 /* two waves on the water surface: a light one behind, the water colour in front */
 .lvl::before,.lvl::after{content:"";position:absolute;left:0;bottom:calc(100% - 1px);width:calc(100% + 88px);height:9px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V10 H0z'/%3E%3C/svg%3E") repeat-x 0 0/44px 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V10 H0z'/%3E%3C/svg%3E") repeat-x 0 0/44px 100%;animation:wave 1.3s linear infinite}
 .lvl::before,.lvl::after{display:none}
@@ -106,7 +109,7 @@ button{cursor:pointer}
 .row.deep .wbtn,.wfill.deep{color:#fff}
 .row.done .wbtn>.ic{opacity:0;transform:scale(.5)}
 .row.done .wbtn>.tick{opacity:1;transform:none}
-.done .lvl{transition:height .5s ease-in}
+.row.anim:not(.busy):not(.done) .lvl,.wfill.anim:not(.busy):not(.done) .lvl{transition:transform .7s ease-in}
 /* drops falling in from above */
 .drops{position:absolute;left:50%;top:-20px;width:0;height:0;z-index:3;display:none}
 .busy .drops,.busy.wfill .drops{display:block}

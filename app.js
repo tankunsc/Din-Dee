@@ -128,7 +128,7 @@ function live(){
     r.querySelector('.st').textContent=p.watering?T('watering'):statusText(s);
     r.querySelector('.pc').textContent=Math.round(p.moisture)+'%';
     r.querySelector('.au').textContent=p.auto?' · '+T('autoTag'):'';
-    const wb=r.querySelector('.wbtn');wb.disabled=p.watering;wb.style.setProperty('--lvl',level(p)+'%');
+    const wb=r.querySelector('.wbtn');wb.disabled=p.watering;wb.style.setProperty('--f',level(p)/100);
   }
   today();
   if(openId&&$('#detailDlg').open)liveDetail();
@@ -161,7 +161,7 @@ function level(p){
   return justDone(p)?100:0;
 }
 const justDone=p=>p.doneAt&&Date.now()-p.doneAt<1100;
-const settling=p=>p.doneAt&&Date.now()-p.doneAt<1900; // still showing the animation, so the row stays where it is
+const settling=p=>p.doneAt&&Date.now()-p.doneAt<1950; // still showing the animation, so the row stays where it is
 const fillClass=p=>(p.watering?' busy':'')+(justDone(p)?' done':'')+(p.watering||settling(p)?' anim':'')+(level(p)>55?' deep':'');
 function water(p,isAuto){
   if(p.watering)return;
@@ -170,7 +170,7 @@ function water(p,isAuto){
   groupOf(p);p.watering=true;p.hist.push({t:Date.now(),m:r1(p.moisture)});live();
   const iv=setInterval(()=>{
     p.moisture=Math.min(target,p.moisture+1.2);
-    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.doneAt=Date.now();setTimeout(live,1150);setTimeout(live,1950);p.last=Date.now();p.hist.push({t:p.last,m:r1(p.moisture)});p.events.push({t:p.last,auto:!!isAuto});if(p.events.length>300)p.events.shift();save();toast(isAuto?T('toastAuto',p.name):T('toastWatered',p.name))}
+    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.doneAt=Date.now();setTimeout(live,1110);setTimeout(live,2000);p.last=Date.now();p.hist.push({t:p.last,m:r1(p.moisture)});p.events.push({t:p.last,auto:!!isAuto});if(p.events.length>300)p.events.shift();save();toast(isAuto?T('toastAuto',p.name):T('toastWatered',p.name))}
     live();
   },110);
 }
@@ -243,7 +243,7 @@ function liveDetail(){
   $('#dChart').innerHTML=spark(p);
   $('#dLast').textContent=T('wateredAgo',ago(p.last));
   if(histId===p.id&&$('#histDlg').open&&!scrubbing)drawBig();
-  const b=$('#dWater');b.disabled=p.watering;b.className='btn wide wfill'+fillClass(p);b.style.setProperty('--lvl',level(p)+'%');b.querySelector('.lbl').textContent=T(p.watering?'wateringDots':justDone(p)?'watered':'waterNow');
+  const b=$('#dWater');b.disabled=p.watering;b.className='btn wide wfill'+fillClass(p);b.style.setProperty('--f',level(p)/100);b.querySelector('.lbl').textContent=T(p.watering?'wateringDots':justDone(p)?'watered':'waterNow');
 }
 $('#detailDlg').addEventListener('close',()=>{openId=null});
 
