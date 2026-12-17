@@ -1,0 +1,107 @@
+// Din-Dee text in English and Thai.
+// To change any wording, edit it here. Entries like  n=>`...${n}...`  put a name or number into the sentence.
+// Plant names, light and care tips are in plants.js (th, lightTh, tipTh).
+
+const STR={
+en:{
+  // greeting and summary card
+  greetM:'Good morning', greetA:'Good afternoon', greetE:'Good evening',
+  headFirst:'Add your first plant',
+  headOneDry:n=>`${n} is thirsty`, headManyDry:n=>`${n} plants are thirsty`,
+  btnWaterOne:n=>`Water ${n}`, btnWaterAll:n=>`Water all ${n}`,
+  headOneWet:n=>`${n} is too wet`, headManyWet:n=>`${n} plants are too wet`,
+  headOneHappy:'Your plant is happy', headAllHappy:n=>`All ${n} plants are happy`,
+  meta:(n,a)=>`${n} plant${n>1?'s':''} · ${a} on auto watering`, metaEmpty:'Tap + to get started',
+  // plant list
+  needs:'Needs attention', fine:'Doing fine', yours:'Your plants', autoTag:'Auto',
+  thirsty:'Thirsty', happy:'Happy', tooWet:'Too wet', watering:'Watering',
+  emptyH:'No plants yet', emptyP:'Add a plant to start checking its soil.',
+  waterAria:n=>`Water ${n}`,
+  // messages that pop up at the bottom
+  toastAuto:n=>`Auto watered ${n}`, toastWatered:n=>`${n} has been watered`,
+  toastAutoOn:n=>`Auto watering on for ${n}`, toastAutoOff:n=>`Auto watering off for ${n}`,
+  toastRemoved:n=>`${n} removed`, toastUpdated:n=>`${n} updated`, toastAdded:n=>`${n} added`,
+  toastReset:'Sample data restored',
+  // time
+  never:'never', justNow:'just now', minAgo:n=>`${n} min ago`, hAgo:n=>`${n} h ago`, dAgo:n=>n>1?`${n} days ago`:'1 day ago',
+  wateredAgo:s=>`Watered ${s}`,
+  // plant details
+  custom:'Custom plant', dry:'Dry', wet:'Wet', ideal:(a,b)=>`Ideal ${a}–${b}%`,
+  waterNow:'Water now', wateringDots:'Watering…', watered:'Watered',
+  autoWater:'Auto watering', autoBelow:n=>`Waters by itself below ${n}%`,
+  last24:'Last 24 hours', seeHistory:'See history ›', recentAria:'Moisture over the last 24 hours',
+  care:'Care', light:'Light:', edit:'Edit', del:'Delete', tapAgain:'Tap again',
+  // history
+  history:'History', histTitle:n=>`${n}'s history`, r24:'24 hours', r7:'7 days', r30:'30 days',
+  now:'Now', tooDry:'too dry', tooWetL:'too wet', inRange:'in ideal range',
+  average:'average', inRangePct:'of the time in ideal range', wateringsN:n=>n===1?'watering':'waterings',
+  keyIdeal:'Ideal range', keyWatered:'Watered', keyTouch:'Touch the graph to see any time',
+  log:'Watering log', byYou:'By you', noWater:'No watering in this period',
+  chartAria:r=>`Soil moisture over the last ${r===1?'24 hours':r+' days'}`,
+  // add / edit form
+  addPlant:'Add plant', addPlantPlus:'+ Add plant', editPlant:'Edit plant', saveChanges:'Save changes',
+  upload:'Upload photo', removePhoto:'Remove photo', icon:'Icon',
+  name:'Name', nameHint:'The name you give your plant', namePh:'e.g. Monty, Kitchen basil',
+  type:'Plant type', typeHint:"Your plant's species. Search in English or Thai.", typePh:'e.g. Monstera, กะเพรา',
+  other:'Other plant', setOwn:'set my own', typeInfo:(a,b)=>`water below ${a}%, stop at ${b}%`,
+  customW:'Customize watering', customWs:'Set your own moisture range', waterBelow:'Water below', stopAt:'Stop at',
+  autoWs:'Din-Dee waters it for you',
+  errName:'Give your plant a name.', errType:'Pick a plant type from the list, or choose "Other plant".',
+  errRange:'Keep at least 10% between "water below" and "stop at".',
+  // plant guide
+  guide:'Plant guide', search:'Search plants', searchAria:'Search plant types', all:'All',
+  explainQ:'What do the numbers mean?',
+  explainP:"Din-Dee waters when moisture drops below the first number and stops at the second. 0% is bone dry, 100% is soaking wet. These are starting values, so adjust them after a week with your plant.",
+  addToMine:'Add to my plants', noMatchH:'No match', noMatchP:'Add it as "Other plant" with your own range.',
+  // menus and footer
+  myPlants:'My plants', home:'Din-Dee home', main:'Main', close:'Close', plantDetails:'Plant details',
+  demo:"Demo data. The Din-Dee sensor isn't connected yet.", reset:'Reset sample data',
+  themeToLight:'Switch to light theme', themeToDark:'Switch to dark theme', langBtn:'ภาษาไทย'
+},
+th:{
+  greetM:'สวัสดีตอนเช้า', greetA:'สวัสดีตอนบ่าย', greetE:'สวัสดีตอนเย็น',
+  headFirst:'เพิ่มต้นไม้ต้นแรกของคุณ',
+  headOneDry:n=>`${n} ขาดน้ำ`, headManyDry:n=>`ต้นไม้ ${n} ต้นขาดน้ำ`,
+  btnWaterOne:n=>`รดน้ำ ${n}`, btnWaterAll:n=>`รดน้ำทั้ง ${n} ต้น`,
+  headOneWet:n=>`${n} น้ำมากเกินไป`, headManyWet:n=>`ต้นไม้ ${n} ต้นน้ำมากเกินไป`,
+  headOneHappy:'ต้นไม้ของคุณสบายดี', headAllHappy:n=>`ต้นไม้ทั้ง ${n} ต้นสบายดี`,
+  meta:(n,a)=>`ต้นไม้ ${n} ต้น · รดน้ำอัตโนมัติ ${a} ต้น`, metaEmpty:'แตะ + เพื่อเริ่มต้น',
+  needs:'ต้องดูแล', fine:'สบายดี', yours:'ต้นไม้ของคุณ', autoTag:'อัตโนมัติ',
+  thirsty:'ขาดน้ำ', happy:'สบายดี', tooWet:'น้ำมากเกินไป', watering:'กำลังรดน้ำ',
+  emptyH:'ยังไม่มีต้นไม้', emptyP:'เพิ่มต้นไม้เพื่อเริ่มตรวจความชื้นในดิน',
+  waterAria:n=>`รดน้ำ ${n}`,
+  toastAuto:n=>`รดน้ำ ${n} อัตโนมัติแล้ว`, toastWatered:n=>`รดน้ำ ${n} แล้ว`,
+  toastAutoOn:n=>`เปิดรดน้ำอัตโนมัติให้ ${n}`, toastAutoOff:n=>`ปิดรดน้ำอัตโนมัติของ ${n}`,
+  toastRemoved:n=>`ลบ ${n} แล้ว`, toastUpdated:n=>`แก้ไข ${n} แล้ว`, toastAdded:n=>`เพิ่ม ${n} แล้ว`,
+  toastReset:'คืนค่าข้อมูลตัวอย่างแล้ว',
+  never:'ยังไม่เคย', justNow:'เมื่อสักครู่', minAgo:n=>`${n} นาทีที่แล้ว`, hAgo:n=>`${n} ชั่วโมงที่แล้ว`, dAgo:n=>`${n} วันที่แล้ว`,
+  wateredAgo:s=>`รดน้ำล่าสุด ${s}`,
+  custom:'ต้นไม้อื่นๆ', dry:'แห้ง', wet:'แฉะ', ideal:(a,b)=>`เหมาะสม ${a}–${b}%`,
+  waterNow:'รดน้ำเลย', wateringDots:'กำลังรดน้ำ…', watered:'รดน้ำแล้ว',
+  autoWater:'รดน้ำอัตโนมัติ', autoBelow:n=>`รดน้ำเองเมื่อความชื้นต่ำกว่า ${n}%`,
+  last24:'24 ชั่วโมงล่าสุด', seeHistory:'ดูประวัติ ›', recentAria:'ความชื้นใน 24 ชั่วโมงล่าสุด',
+  care:'การดูแล', light:'แสง:', edit:'แก้ไข', del:'ลบ', tapAgain:'แตะอีกครั้งเพื่อลบ',
+  history:'ประวัติ', histTitle:n=>`ประวัติของ ${n}`, r24:'24 ชม.', r7:'7 วัน', r30:'30 วัน',
+  now:'ตอนนี้', tooDry:'แห้งเกินไป', tooWetL:'แฉะเกินไป', inRange:'อยู่ในช่วงเหมาะสม',
+  average:'ค่าเฉลี่ย', inRangePct:'ของเวลาอยู่ในช่วงเหมาะสม', wateringsN:()=>'ครั้งที่รดน้ำ',
+  keyIdeal:'ช่วงที่เหมาะสม', keyWatered:'รดน้ำ', keyTouch:'แตะกราฟเพื่อดูแต่ละช่วงเวลา',
+  log:'บันทึกการรดน้ำ', byYou:'คุณรด', noWater:'ไม่มีการรดน้ำในช่วงนี้',
+  chartAria:r=>`ความชื้นในดินช่วง ${r===1?'24 ชั่วโมง':r+' วัน'}ที่ผ่านมา`,
+  addPlant:'เพิ่มต้นไม้', addPlantPlus:'+ เพิ่มต้นไม้', editPlant:'แก้ไขต้นไม้', saveChanges:'บันทึก',
+  upload:'อัปโหลดรูป', removePhoto:'ลบรูป', icon:'ไอคอน',
+  name:'ชื่อ', nameHint:'ชื่อที่คุณตั้งให้ต้นไม้', namePh:'เช่น มอนตี้, กะเพราหลังบ้าน',
+  type:'พันธุ์ต้นไม้', typeHint:'พันธุ์พืชของคุณ ค้นหาได้ทั้งภาษาไทยและอังกฤษ', typePh:'เช่น กะเพรา, Monstera',
+  other:'ต้นไม้อื่นๆ', setOwn:'ตั้งค่าเอง', typeInfo:(a,b)=>`รดน้ำเมื่อต่ำกว่า ${a}% หยุดที่ ${b}%`,
+  customW:'ตั้งค่าการรดน้ำเอง', customWs:'กำหนดช่วงความชื้นเอง', waterBelow:'รดน้ำเมื่อต่ำกว่า', stopAt:'หยุดรดที่',
+  autoWs:'ดินดีรดน้ำให้เอง',
+  errName:'ตั้งชื่อให้ต้นไม้ของคุณ', errType:'เลือกพันธุ์ต้นไม้จากรายการ หรือเลือก "ต้นไม้อื่นๆ"',
+  errRange:'ช่วงระหว่าง "รดน้ำเมื่อต่ำกว่า" และ "หยุดรดที่" ต้องห่างกันอย่างน้อย 10%',
+  guide:'คู่มือต้นไม้', search:'ค้นหาต้นไม้', searchAria:'ค้นหาพันธุ์ต้นไม้', all:'ทั้งหมด',
+  explainQ:'ตัวเลขหมายถึงอะไร?',
+  explainP:'ดินดีจะรดน้ำเมื่อความชื้นต่ำกว่าตัวเลขแรก และหยุดเมื่อถึงตัวเลขที่สอง 0% คือแห้งสนิท 100% คือเปียกโชก ค่าเหล่านี้เป็นค่าเริ่มต้น ปรับได้หลังจากดูต้นไม้ของคุณไปสักสัปดาห์',
+  addToMine:'เพิ่มในต้นไม้ของฉัน', noMatchH:'ไม่พบต้นไม้', noMatchP:'เพิ่มเป็น "ต้นไม้อื่นๆ" แล้วตั้งช่วงความชื้นเอง',
+  myPlants:'ต้นไม้ของฉัน', home:'หน้าแรกดินดี', main:'เมนูหลัก', close:'ปิด', plantDetails:'รายละเอียดต้นไม้',
+  demo:'ข้อมูลตัวอย่าง ยังไม่ได้เชื่อมต่อเซนเซอร์ดินดี', reset:'คืนค่าข้อมูลตัวอย่าง',
+  themeToLight:'เปลี่ยนเป็นธีมสว่าง', themeToDark:'เปลี่ยนเป็นธีมมืด', langBtn:'English'
+}
+};

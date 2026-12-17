@@ -7,100 +7,101 @@
 <title>Din-Dee</title>
 <meta name="claude:search" content="Din-Dee is a mobile-first prototype app for a smart soil-moisture device. A short summary says which plants are thirsty, and a clean list shows each plant with a moisture ring and a one-tap water button. Tapping a plant opens a sheet with its moisture, auto watering switch, history and care tips. A plant guide lists about thirty common plant types with watering ranges. Green and white, calm, like a plant-care companion app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- ?v= number: raise it every update so phones download the new files instead of old saved ones -->
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
 <header class="top"><div class="bar">
-  <a class="logo" href="#plants" aria-label="Din-Dee home">
+  <a class="logo" href="#plants" data-ia="home" aria-label="Din-Dee home">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5S5.5 14 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 14 16 2.5 16 2.5z" style="fill:var(--green)"/><path d="M16 26v-8m0 2c-3.2 0-5.2-2-5.2-5.2 3.2 0 5.2 2 5.2 5.2zm0-1.6c0-3 2-4.8 5-4.8 0 3-2 4.8-5 4.8z" style="fill:none;stroke:var(--on);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"/></svg>
     Din-Dee
   </a>
-  <nav class="topnav"><a href="#plants" data-nav="plants">My plants</a><a href="#library" data-nav="library">Plant guide</a></nav>
-  <button class="btn topadd" data-add>+ Add plant</button>
+  <nav class="topnav"><a href="#plants" data-nav="plants" data-i="myPlants">My plants</a><a href="#library" data-nav="library" data-i="guide">Plant guide</a></nav>
+  <button class="btn topadd" data-add data-i="addPlantPlus">+ Add plant</button>
 </div></header>
 
 <main id="viewPlants" class="app">
   <section class="today" id="today" aria-live="polite"></section>
   <div id="list"></div>
   <footer class="foot">
-    <p>Demo data. The Din-Dee sensor isn't connected yet.</p>
-    <div><button id="themeBtn">Switch theme</button><button id="resetBtn">Reset sample data</button></div>
+    <p data-i="demo">Demo data. The Din-Dee sensor isn't connected yet.</p>
+    <div><button id="langBtn">ภาษาไทย</button><button id="themeBtn">Switch theme</button><button id="resetBtn" data-i="reset">Reset sample data</button></div>
   </footer>
 </main>
 
 <main id="viewLib" class="app" hidden>
   <section class="ghead">
-    <h1>Plant guide</h1>
-    <input class="search" id="libSearch" type="search" placeholder="Search plants" aria-label="Search plant types">
+    <h1 data-i="guide">Plant guide</h1>
+    <input class="search" id="libSearch" type="search" placeholder="Search plants" data-iph="search" aria-label="Search plant types" data-ia="searchAria">
     <div class="chips" id="libChips"></div>
   </section>
   <details class="explain">
-    <summary>What do the numbers mean?</summary>
-    <p>Din-Dee waters when moisture drops below the first number and stops at the second. 0% is bone dry, 100% is soaking wet. These are starting values, so adjust them after a week with your plant.</p>
+    <summary data-i="explainQ">What do the numbers mean?</summary>
+    <p data-i="explainP">Din-Dee waters when moisture drops below the first number and stops at the second. 0% is bone dry, 100% is soaking wet. These are starting values, so adjust them after a week with your plant.</p>
     <div id="groupKey"></div>
   </details>
   <ul class="list" id="lib"></ul>
 </main>
 
-<nav class="tabs" aria-label="Main">
-  <a href="#plants" data-nav="plants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13h12l-1.5 8h-9z"/><path d="M12 13V8"/><path d="M12 9c-3 0-4.5-1.5-4.5-4.5C10.5 4.5 12 6 12 9zM12 10.5c0-2.6 1.4-4 4.2-4 0 2.6-1.4 4-4.2 4z"/></svg><span>My plants</span></a>
-  <button class="fab" data-add aria-label="Add plant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <a href="#library" data-nav="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>Plant guide</span></a>
+<nav class="tabs" aria-label="Main" data-ia="main">
+  <a href="#plants" data-nav="plants"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13h12l-1.5 8h-9z"/><path d="M12 13V8"/><path d="M12 9c-3 0-4.5-1.5-4.5-4.5C10.5 4.5 12 6 12 9zM12 10.5c0-2.6 1.4-4 4.2-4 0 2.6-1.4 4-4.2 4z"/></svg><span data-i="myPlants">My plants</span></a>
+  <button class="fab" data-add aria-label="Add plant" data-ia="addPlant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#library" data-nav="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span data-i="guide">Plant guide</span></a>
 </nav>
 
 <!-- plant details sheet -->
-<dialog id="detailDlg" aria-label="Plant details">
-  <div class="sh"><span class="grab"></span><span></span><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<dialog id="detailDlg" aria-label="Plant details" data-ia="plantDetails">
+  <div class="sh"><span class="grab"></span><span></span><button type="button" class="x" data-close aria-label="Close" data-ia="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db" id="detailBody"></div>
 </dialog>
 
 <!-- history sheet -->
 <dialog id="histDlg" aria-labelledby="hTitle">
-  <div class="sh"><span class="grab"></span><h2 id="hTitle">History</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sh"><span class="grab"></span><h2 id="hTitle" data-i="history">History</h2><button type="button" class="x" data-close aria-label="Close" data-ia="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db">
-    <div class="seg" id="hSeg"><button data-r="1">24 hours</button><button data-r="7">7 days</button><button data-r="30">30 days</button></div>
+    <div class="seg" id="hSeg"><button data-r="1" data-i="r24">24 hours</button><button data-r="7" data-i="r7">7 days</button><button data-r="30" data-i="r30">30 days</button></div>
     <div class="readout"><b id="hVal"></b><span id="hWhen"></span></div>
     <div>
       <div class="bigchart" id="hChart"></div>
-      <p class="key"><span><i class="kb"></i>Ideal range</span><span><i class="kw"></i>Watered</span><span>Touch the graph to see any time</span></p>
+      <p class="key"><span><i class="kb"></i><span data-i="keyIdeal">Ideal range</span></span><span><i class="kw"></i><span data-i="keyWatered">Watered</span></span><span data-i="keyTouch">Touch the graph to see any time</span></p>
     </div>
     <div class="hstats" id="hStats"></div>
-    <div><h3 class="lh">Watering log</h3><ul class="log" id="hLog"></ul></div>
+    <div><h3 class="lh" data-i="log">Watering log</h3><ul class="log" id="hLog"></ul></div>
   </div>
 </dialog>
 
 <!-- add / edit sheet -->
 <dialog id="formDlg" aria-labelledby="formTitle">
 <form id="form" novalidate>
-  <div class="sh"><span class="grab"></span><h2 id="formTitle">Add plant</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sh"><span class="grab"></span><h2 id="formTitle">Add plant</h2><button type="button" class="x" data-close aria-label="Close" data-ia="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db">
     <div class="pick">
       <span class="av big" id="fPreview"></span>
       <div class="pbtns">
-        <label class="btn ghost sm" for="fPhoto">Upload photo</label>
+        <label class="btn ghost sm" for="fPhoto" data-i="upload">Upload photo</label>
         <input id="fPhoto" type="file" accept="image/*" hidden>
-        <button type="button" class="btn ghost sm" id="fNoPhoto" hidden>Remove photo</button>
+        <button type="button" class="btn ghost sm" id="fNoPhoto" hidden data-i="removePhoto">Remove photo</button>
       </div>
     </div>
-    <div class="icons" id="fIcons" role="radiogroup" aria-label="Icon"></div>
-    <div class="field"><label for="fName">Name</label><p class="hint" id="nameHint">The name you give your plant</p><input aria-describedby="nameHint" class="inp" id="fName" maxlength="30" placeholder="e.g. Monty, Kitchen basil" autocomplete="off"></div>
-    <div class="field"><label for="fType">Plant type</label><p class="hint" id="typeHint">Your plant's species. Search in English or Thai.</p>
+    <div class="icons" id="fIcons" role="radiogroup" aria-label="Icon" data-ia="icon"></div>
+    <div class="field"><label for="fName" data-i="name">Name</label><p class="hint" id="nameHint" data-i="nameHint">The name you give your plant</p><input aria-describedby="nameHint" class="inp" id="fName" maxlength="30" placeholder="e.g. Monty, Kitchen basil" data-iph="namePh" autocomplete="off"></div>
+    <div class="field"><label for="fType" data-i="type">Plant type</label><p class="hint" id="typeHint" data-i="typeHint">Your plant's species. Search in English or Thai.</p>
       <div class="combo">
-        <input class="inp" id="fType" role="combobox" aria-expanded="false" aria-controls="typeList" aria-autocomplete="list" aria-describedby="typeHint" placeholder="e.g. Monstera, กะเพรา" autocomplete="off">
+        <input class="inp" id="fType" role="combobox" aria-expanded="false" aria-controls="typeList" aria-autocomplete="list" aria-describedby="typeHint" placeholder="e.g. Monstera, กะเพรา" data-iph="typePh" autocomplete="off">
         <ul id="typeList" role="listbox" hidden></ul>
       </div>
       <p class="tinfo" id="typeInfo" hidden></p>
     </div>
-    <label class="setting"><span><b>Customize watering</b><small>Set your own moisture range</small></span><input type="checkbox" id="fCustom"><span class="sw"></span></label>
+    <label class="setting"><span><b data-i="customW">Customize watering</b><small data-i="customWs">Set your own moisture range</small></span><input type="checkbox" id="fCustom"><span class="sw"></span></label>
     <div class="rangebox" id="rangeBox" hidden>
-      <div class="rrow"><label for="fMin">Water below</label><output id="oMin">40%</output></div>
+      <div class="rrow"><label for="fMin" data-i="waterBelow">Water below</label><output id="oMin">40%</output></div>
       <input type="range" id="fMin" min="0" max="95" step="1">
-      <div class="rrow"><label for="fMax">Stop at</label><output id="oMax">65%</output></div>
+      <div class="rrow"><label for="fMax" data-i="stopAt">Stop at</label><output id="oMax">65%</output></div>
       <input type="range" id="fMax" min="5" max="100" step="1">
     </div>
-    <label class="setting"><span><b>Auto watering</b><small>Din-Dee waters it for you</small></span><input type="checkbox" id="fAuto"><span class="sw"></span></label>
+    <label class="setting"><span><b data-i="autoWater">Auto watering</b><small data-i="autoWs">Din-Dee waters it for you</small></span><input type="checkbox" id="fAuto"><span class="sw"></span></label>
     <p class="err" id="fErr" hidden></p>
   </div>
   <div class="df"><button type="submit" class="btn wide" id="fSave">Add plant</button></div>
@@ -109,7 +110,8 @@
 
 <div id="toasts" aria-live="polite"></div>
 
-<script src="plants.js"></script>
-<script src="app.js"></script>
+<script src="plants.js?v=6"></script>
+<script src="lang.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

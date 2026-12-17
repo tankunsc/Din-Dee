@@ -1,6 +1,18 @@
-// Din-Dee app logic (uses GROUPS and DB from plants.js)
+// Din-Dee app logic (uses GROUPS and DB from plants.js, and STR from lang.js)
 {
 const KEY='dindee.v1';
+
+/* ---------- language ---------- */
+let lang='en';try{lang=localStorage.getItem('dindee.lang')==='th'?'th':'en'}catch(e){}
+// T('key') gives the text in the current language; T('key', x) fills in a name or number
+const T=(k,...a)=>{const v=STR[lang][k]??STR.en[k];return typeof v==='function'?v(...a):v};
+const TH=()=>lang==='th';
+const loc=()=>TH()?'th-TH':'en-GB';
+const gLabel=k=>TH()?GROUPS[k].labelTh:GROUPS[k].label;
+const gDesc=k=>TH()?GROUPS[k].descTh:GROUPS[k].desc;
+const pName=t=>TH()&&t.th?t.th:t.en;             // plant type name in the current language
+const pLight=t=>TH()?t.lightTh:t.light;
+const pTip=t=>TH()?t.tipTh:t.tip;
 
 /* ---------- icons ---------- */
 const ICONS={
@@ -30,13 +42,12 @@ const typeOf=id=>DB.find(t=>t.id===id);
 const find=id=>plants.find(p=>p.id===id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const uid=()=>Math.random().toString(36).slice(2,9);
-const ago=t=>{if(!t)return'never';const s=(Date.now()-t)/1000;if(s<60)return'just now';const m=s/60;if(m<60)return Math.floor(m)+' min ago';const h=m/60;if(h<24)return Math.floor(h)+' h ago';const d=Math.floor(h/24);return d+(d>1?' days ago':' day ago')};
+const ago=t=>{if(!t)return T('never');const s=(Date.now()-t)/1000;if(s<60)return T('justNow');const m=s/60;if(m<60)return T('minAgo',Math.floor(m));const h=m/60;if(h<24)return T('hAgo',Math.floor(h));return T('dAgo',Math.floor(h/24))};
 const avatar=(p,cls='av')=>`<span class="${cls}">${p.img?`<img src="${esc(p.img)}" alt="">`:svgIcon(p.icon)}</span>`;
-const typeLine=t=>t?esc(t.en)+(t.th?' · '+esc(t.th):''):'Custom plant';
+const typeLine=t=>!t?T('custom'):!t.th?esc(t.en):TH()?esc(t.th)+' · '+esc(t.en):esc(t.en)+' · '+esc(t.th);
 const status=p=>p.moisture<p.min?'dry':p.moisture>p.max?'wet':'ok';
-const statusText={dry:'Thirsty',ok:'Happy',wet:'Too wet'};
-const hr=new Date().getHours();
-const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+const statusText=s=>T({dry:'thirsty',ok:'happy',wet:'tooWet'}[s]);
+const greet=()=>{const hr=new Date().getHours();return T(hr<12?'greetM':hr<17?'greetA':'greetE')};
 
 /* ---------- data ---------- */
 const r1=v=>Math.round(v*10)/10;
@@ -92,17 +103,17 @@ function rowHTML(p){
   return `<li class="row" data-id="${p.id}">
     <button class="rowmain" data-act="open"><span class="ring"><svg class="arc" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="trk"/><circle cx="30" cy="30" r="26" class="val" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}"/></svg>${avatar(p)}</span>
       <span class="txt"><b>${esc(p.name)}</b><small><span class="st"></span> · <span class="pc"></span><span class="au"></span></small></span></button>
-    <button class="wbtn" data-act="water" aria-label="Water ${esc(p.name)}">${FILL}<span class="ic">${DROP}</span><span class="tick">${CHECK}</span></button></li>`;
+    <button class="wbtn" data-act="water" aria-label="${esc(T('waterAria',p.name))}">${FILL}<span class="ic">${DROP}</span><span class="tick">${CHECK}</span></button></li>`;
 }
 function render(){
   sig=groupSig();
   const el=$('#list');
   if(!plants.length){
-    el.innerHTML=`<div class="empty"><h2>No plants yet</h2><p>Add a plant to start checking its soil.</p><button class="btn" data-add>Add plant</button></div>`;
+    el.innerHTML=`<div class="empty"><h2>${T('emptyH')}</h2><p>${T('emptyP')}</p><button class="btn" data-add>${T('addPlant')}</button></div>`;
   }else{
     const a=plants.filter(p=>p._g==='a'),b=plants.filter(p=>p._g==='b');
-    el.innerHTML=(a.length?`<h2 class="sec">Needs attention <span class="n">${a.length}</span></h2><ul class="list">${a.map(rowHTML).join('')}</ul>`:'')
-      +(b.length?`<h2 class="sec">${a.length?'Doing fine':'Your plants'}</h2><ul class="list">${b.map(rowHTML).join('')}</ul>`:'');
+    el.innerHTML=(a.length?`<h2 class="sec">${T('needs')} <span class="n">${a.length}</span></h2><ul class="list">${a.map(rowHTML).join('')}</ul>`:'')
+      +(b.length?`<h2 class="sec">${a.length?T('fine'):T('yours')}</h2><ul class="list">${b.map(rowHTML).join('')}</ul>`:'');
   }
   live();
 }
@@ -114,9 +125,9 @@ function live(){
     const s=status(p);
     r.className='row '+s+fillClass(p);
     r.querySelector('.val').style.strokeDashoffset=(C*(1-clamp(p.moisture,0,100)/100)).toFixed(1);
-    r.querySelector('.st').textContent=p.watering?'Watering':statusText[s];
+    r.querySelector('.st').textContent=p.watering?T('watering'):statusText(s);
     r.querySelector('.pc').textContent=Math.round(p.moisture)+'%';
-    r.querySelector('.au').textContent=p.auto?' · Auto':'';
+    r.querySelector('.au').textContent=p.auto?' · '+T('autoTag'):'';
     const wb=r.querySelector('.wbtn');wb.disabled=p.watering;wb.style.setProperty('--lvl',level(p)+'%');
   }
   today();
@@ -129,15 +140,15 @@ function today(){
   const dry=plants.filter(p=>status(p)==='dry'&&!p.watering),wet=plants.filter(p=>status(p)==='wet'&&!p.watering);
   const autoN=plants.filter(p=>p.auto).length,busy=plants.some(p=>p.watering);
   let head,btn='';
-  if(!plants.length)head='Add your first plant';
-  else if(dry.length===1){head=`${dry[0].name} is thirsty`;btn=`Water ${dry[0].name}`}
-  else if(dry.length>1){head=`${dry.length} plants are thirsty`;btn=`Water all ${dry.length}`}
-  else if(busy)head='Watering…';
-  else if(wet.length===1)head=`${wet[0].name} is too wet`;
-  else if(wet.length>1)head=`${wet.length} plants are too wet`;
-  else head=plants.length===1?'Your plant is happy':`All ${plants.length} plants are happy`;
-  const meta=plants.length?`${plants.length} plant${plants.length>1?'s':''} · ${autoN} on auto watering`:'Tap + to get started';
-  const html=`<div><p class="hello">${greet}</p><h1>${esc(head)}</h1><p class="meta">${meta}</p>${btn?`<button class="btn" id="waterAll">${DROP}${esc(btn)}</button>`:''}</div>${ART}`;
+  if(!plants.length)head=T('headFirst');
+  else if(dry.length===1){head=T('headOneDry',dry[0].name);btn=T('btnWaterOne',dry[0].name)}
+  else if(dry.length>1){head=T('headManyDry',dry.length);btn=T('btnWaterAll',dry.length)}
+  else if(busy)head=T('wateringDots');
+  else if(wet.length===1)head=T('headOneWet',wet[0].name);
+  else if(wet.length>1)head=T('headManyWet',wet.length);
+  else head=plants.length===1?T('headOneHappy'):T('headAllHappy',plants.length);
+  const meta=plants.length?T('meta',plants.length,autoN):T('metaEmpty');
+  const html=`<div><p class="hello">${greet()}</p><h1>${esc(head)}</h1><p class="meta">${meta}</p>${btn?`<button class="btn" id="waterAll">${DROP}${esc(btn)}</button>`:''}</div>${ART}`;
   if(html!==lastToday){$('#today').innerHTML=html;lastToday=html}
 }
 $('#today').addEventListener('click',e=>{if(e.target.closest('#waterAll'))plants.filter(p=>status(p)==='dry').forEach(p=>water(p,false))});
@@ -159,7 +170,7 @@ function water(p,isAuto){
   groupOf(p);p.watering=true;p.hist.push({t:Date.now(),m:r1(p.moisture)});live();
   const iv=setInterval(()=>{
     p.moisture=Math.min(target,p.moisture+1.2);
-    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.doneAt=Date.now();setTimeout(live,1150);setTimeout(live,1950);p.last=Date.now();p.hist.push({t:p.last,m:r1(p.moisture)});p.events.push({t:p.last,auto:!!isAuto});if(p.events.length>300)p.events.shift();save();toast(isAuto?`Auto watered ${p.name}`:`${p.name} has been watered`)}
+    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.doneAt=Date.now();setTimeout(live,1150);setTimeout(live,1950);p.last=Date.now();p.hist.push({t:p.last,m:r1(p.moisture)});p.events.push({t:p.last,auto:!!isAuto});if(p.events.length>300)p.events.shift();save();toast(isAuto?T('toastAuto',p.name):T('toastWatered',p.name))}
     live();
   },110);
 }
@@ -199,21 +210,21 @@ function openDetail(id){
     <div class="gauge">
       <div class="num"><b id="dPct"></b><span class="pill" id="dPill"></span></div>
       <div class="track" aria-hidden="true"><i class="band" style="left:${p.min}%;width:${p.max-p.min}%"></i><i class="fill" id="dFill"></i></div>
-      <div class="scale"><span>Dry</span><span>Ideal ${p.min}–${p.max}%</span><span>Wet</span></div>
+      <div class="scale"><span>${T('dry')}</span><span>${T('ideal',p.min,p.max)}</span><span>${T('wet')}</span></div>
     </div>
-    <button class="btn wide wfill" id="dWater">${FILL}<span class="ic">${DROP}</span><span class="lbl">Water now</span></button>
-    <label class="setting"><span><b>Auto watering</b><small>Waters by itself below ${p.min}%</small></span><input type="checkbox" id="dAuto" ${p.auto?'checked':''}><span class="sw"></span></label>
-    <button class="chart" id="dChartBtn"><span class="cap"><span>Last 24 hours</span><span class="more">See history ›</span></span><span id="dChart"></span></button>
-    ${t?`<div class="care"><h3>Care</h3><p><span class="k">Light:</span> ${esc(t.light)}</p><p>${esc(t.tip)}</p></div>`:''}
-    <div class="two"><button class="btn ghost" id="editBtn">Edit</button><button class="btn danger" id="delBtn">Delete</button></div>`;
+    <button class="btn wide wfill" id="dWater">${FILL}<span class="ic">${DROP}</span><span class="lbl">${T('waterNow')}</span></button>
+    <label class="setting"><span><b>${T('autoWater')}</b><small>${T('autoBelow',p.min)}</small></span><input type="checkbox" id="dAuto" ${p.auto?'checked':''}><span class="sw"></span></label>
+    <button class="chart" id="dChartBtn"><span class="cap"><span>${T('last24')}</span><span class="more">${T('seeHistory')}</span></span><span id="dChart"></span></button>
+    ${t?`<div class="care"><h3>${T('care')}</h3><p><span class="k">${T('light')}</span> ${esc(pLight(t))}</p><p>${esc(pTip(t))}</p></div>`:''}
+    <div class="two"><button class="btn ghost" id="editBtn">${T('edit')}</button><button class="btn danger" id="delBtn">${T('del')}</button></div>`;
   $('#dWater').onclick=()=>water(p,false);
   $('#dChartBtn').onclick=()=>openHistory(id);
-  $('#dAuto').onchange=e=>{p.auto=e.target.checked;save();live();toast(p.auto?`Auto watering on for ${p.name}`:`Auto watering off for ${p.name}`)};
+  $('#dAuto').onchange=e=>{p.auto=e.target.checked;save();live();toast(p.auto?T('toastAutoOn',p.name):T('toastAutoOff',p.name))};
   $('#editBtn').onclick=()=>{$('#detailDlg').close();openForm(null,id)};
   let armed=false;
   $('#delBtn').onclick=()=>{
-    if(!armed){armed=true;$('#delBtn').classList.add('sure');$('#delBtn').textContent='Tap again';return}
-    plants=plants.filter(x=>x.id!==id);save();$('#detailDlg').close();render();toast(`${p.name} removed`);
+    if(!armed){armed=true;$('#delBtn').classList.add('sure');$('#delBtn').textContent=T('tapAgain');return}
+    plants=plants.filter(x=>x.id!==id);save();$('#detailDlg').close();render();toast(T('toastRemoved',p.name));
   };
   liveDetail();
   $('#detailDlg').showModal();
@@ -221,29 +232,29 @@ function openDetail(id){
 function spark(p){
   const now=Date.now(),from=now-DAY,hs=series(p,from);if(hs.length<2)return'';
   const pts=hs.map(h=>`${((h.t-from)/DAY*300).toFixed(1)},${(100-h.m).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Moisture over recent readings"><rect x="0" y="${100-p.max}" width="300" height="${p.max-p.min}" style="fill:var(--band)"/><polyline points="${pts}" style="fill:none;stroke:var(--green);stroke-width:2.5;stroke-linejoin:round" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="${T('recentAria')}"><rect x="0" y="${100-p.max}" width="300" height="${p.max-p.min}" style="fill:var(--band)"/><polyline points="${pts}" style="fill:none;stroke:var(--green);stroke-width:2.5;stroke-linejoin:round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function liveDetail(){
   const p=find(openId);if(!p)return;
   const s=p.watering?'busy':status(p);
   $('#dPct').textContent=Math.round(p.moisture)+'%';
-  const pill=$('#dPill');pill.className='pill '+s;pill.textContent=p.watering?'Watering':statusText[s];
+  const pill=$('#dPill');pill.className='pill '+s;pill.textContent=p.watering?T('watering'):statusText(s);
   const f=$('#dFill');f.className='fill '+s;f.style.width=`calc(${clamp(p.moisture,0,100)}% - 6px)`;
   $('#dChart').innerHTML=spark(p);
-  $('#dLast').textContent='Watered '+ago(p.last);
+  $('#dLast').textContent=T('wateredAgo',ago(p.last));
   if(histId===p.id&&$('#histDlg').open&&!scrubbing)drawBig();
-  const b=$('#dWater');b.disabled=p.watering;b.className='btn wide wfill'+fillClass(p);b.style.setProperty('--lvl',level(p)+'%');b.querySelector('.lbl').textContent=p.watering?'Watering…':justDone(p)?'Watered':'Water now';
+  const b=$('#dWater');b.disabled=p.watering;b.className='btn wide wfill'+fillClass(p);b.style.setProperty('--lvl',level(p)+'%');b.querySelector('.lbl').textContent=T(p.watering?'wateringDots':justDone(p)?'watered':'waterNow');
 }
 $('#detailDlg').addEventListener('close',()=>{openId=null});
 
 /* ---------- history sheet (big graph with dates) ---------- */
 let histId=null,range=1,scrubbing=false,sel=null;
-const fmtDay=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-const fmtTime=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const fmtWhen=t=>Date.now()-t<60e3?'Now':fmtDay(t)+', '+fmtTime(t);
+const fmtDay=t=>new Date(t).toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'short'});
+const fmtTime=t=>new Date(t).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit',hour12:false});
+const fmtWhen=t=>Date.now()-t<60e3?T('now'):fmtDay(t)+', '+fmtTime(t);
 function openHistory(id){
   histId=id;range=1;sel=null;
-  const p=find(id);$('#hTitle').textContent=p.name+"'s history";
+  const p=find(id);$('#hTitle').textContent=T('histTitle',p.name);
   segs();$('#histDlg').showModal();drawBig();
 }
 function segs(){document.querySelectorAll('#hSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range))}
@@ -252,24 +263,24 @@ $('#histDlg').addEventListener('close',()=>{histId=null;sel=null});
 
 function drawBig(){
   const p=find(histId);if(!p)return;
-  const box=$('#hChart'),W=Math.max(260,box.clientWidth),H=230,L=36,R=12,T=10,B=34;
+  const box=$('#hChart'),W=Math.max(260,box.clientWidth),H=230,L=36,R=12,TOP=10,B=34;
   const now=Date.now(),from=now-range*DAY,pts=series(p,from);
-  const x=t=>L+(t-from)/(now-from)*(W-L-R),y=m=>T+(1-m/100)*(H-T-B);
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Soil moisture over the last ${range===1?'24 hours':range+' days'}">`;
+  const x=t=>L+(t-from)/(now-from)*(W-L-R),y=m=>TOP+(1-m/100)*(H-TOP-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${T('chartAria',range)}">`;
   s+=`<rect x="${L}" y="${y(p.max)}" width="${W-L-R}" height="${y(p.min)-y(p.max)}" style="fill:var(--band)"/>`;
   for(const v of [0,25,50,75,100])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" class="ax">${v}%</text>`;
   // date / time labels along the bottom
   const ticks=[],d=new Date(from);
   if(range===1){d.setMinutes(0,0,0);d.setHours(Math.ceil(d.getHours()/6)*6);for(;d.getTime()<=now;d.setHours(d.getHours()+6))ticks.push([d.getTime(),fmtTime(d)])}
-  else{d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const step=range===7?1:7;for(;d.getTime()<=now;d.setDate(d.getDate()+step))ticks.push([d.getTime(),range===7?[d.toLocaleDateString('en-GB',{weekday:'short'}),d.getDate()]:[d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})]])}
-  for(const [t,l] of ticks){const X=x(t);s+=`<line x1="${X}" x2="${X}" y1="${T}" y2="${H-B}" style="stroke:var(--line);stroke-dasharray:2 4"/>`;
+  else{d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const step=range===7?1:7;for(;d.getTime()<=now;d.setDate(d.getDate()+step))ticks.push([d.getTime(),range===7?[d.toLocaleDateString(loc(),{weekday:TH()?'narrow':'short'}),d.getDate()]:[d.toLocaleDateString(loc(),{day:'numeric',month:'short'})]])}
+  for(const [t,l] of ticks){const X=x(t);s+=`<line x1="${X}" x2="${X}" y1="${TOP}" y2="${H-B}" style="stroke:var(--line);stroke-dasharray:2 4"/>`;
     const lines=Array.isArray(l)?l:[l],an=X<L+22?'start':X>W-R-22?'end':'middle';s+=lines.map((w,i)=>`<text x="${X}" y="${H-B+15+i*13}" text-anchor="${an}" class="ax">${w}</text>`).join('')}
   const line=pts.map((h,i)=>`${i?'L':'M'}${x(h.t).toFixed(1)},${y(h.m).toFixed(1)}`).join('');
   s+=`<path d="${line}L${x(now).toFixed(1)},${y(0)}L${x(pts[0].t).toFixed(1)},${y(0)}Z" style="fill:var(--green);opacity:.1"/>`;
   s+=`<path d="${line}" style="fill:none;stroke:var(--green);stroke-width:2.2;stroke-linejoin:round"/>`;
   const evs=p.events.filter(e=>e.t>=from);
   for(const e of evs)s+=`<circle cx="${x(e.t)}" cy="${y(0)}" r="4" style="fill:var(--wet)"/>`;
-  s+=`<g id="hMark" style="display:none"><line y1="${T}" y2="${H-B}" style="stroke:var(--ink);stroke-width:1.2"/><circle r="5.5" style="fill:var(--card);stroke:var(--ink);stroke-width:2.2"/></g></svg>`;
+  s+=`<g id="hMark" style="display:none"><line y1="${TOP}" y2="${H-B}" style="stroke:var(--ink);stroke-width:1.2"/><circle r="5.5" style="fill:var(--card);stroke:var(--ink);stroke-width:2.2"/></g></svg>`;
   box.innerHTML=s;
   const svg=box.firstChild;
   // touch or drag across the graph to read any point
@@ -289,11 +300,11 @@ function drawBig(){
   // numbers for this period
   const inside=pts.filter(h=>h.m>=p.min&&h.m<=p.max).length;
   const avg=pts.reduce((a,h)=>a+h.m,0)/pts.length;
-  $('#hStats').innerHTML=`<div><b>${Math.round(avg)}%</b><span>average</span></div><div><b>${Math.round(inside/pts.length*100)}%</b><span>of the time in ideal range</span></div><div><b>${evs.length}</b><span>${evs.length===1?'watering':'waterings'}</span></div>`;
-  $('#hLog').innerHTML=evs.length?evs.slice().reverse().slice(0,12).map(e=>`<li><span>${fmtDay(e.t)} · ${fmtTime(e.t)}</span><small>${e.auto?'Auto':'By you'}</small></li>`).join(''):'<li><span>No watering in this period</span></li>';
+  $('#hStats').innerHTML=`<div><b>${Math.round(avg)}%</b><span>${T('average')}</span></div><div><b>${Math.round(inside/pts.length*100)}%</b><span>${T('inRangePct')}</span></div><div><b>${evs.length}</b><span>${T('wateringsN',evs.length)}</span></div>`;
+  $('#hLog').innerHTML=evs.length?evs.slice().reverse().slice(0,12).map(e=>`<li><span>${fmtDay(e.t)} · ${fmtTime(e.t)}</span><small>${e.auto?T('autoTag'):T('byYou')}</small></li>`).join(''):`<li><span>${T('noWater')}</span></li>`;
 }
 function readout(p,h){
-  const s=h.m<p.min?'too dry':h.m>p.max?'too wet':'in ideal range';
+  const s=T(h.m<p.min?'tooDry':h.m>p.max?'tooWetL':'inRange');
   $('#hVal').textContent=Math.round(h.m)+'%';
   $('#hWhen').textContent=`${fmtWhen(h.t)} · ${s}`;
 }
@@ -323,27 +334,27 @@ $('#fCustom').onchange=custom;
 
 function typeInfo(){
   const el=$('#typeInfo');if(!fType){el.hidden=true;return}
-  el.hidden=false;el.innerHTML=`<b>${GROUPS[fType.g].label}</b> · water below ${fType.min}%, stop at ${fType.max}%`;
+  el.hidden=false;el.innerHTML=`<b>${gLabel(fType.g)}</b> · ${T('typeInfo',fType.min,fType.max)}`;
 }
 function list(q){
   q=q.trim().toLowerCase();
   const res=DB.filter(t=>!q||(t.en+' '+t.th+' '+t.sci).toLowerCase().includes(q));
   active=-1;
-  $('#typeList').innerHTML=res.map(t=>`<li role="option" id="opt-${t.id}" data-id="${t.id}"><span>${esc(t.en)}${t.th?` <small>${esc(t.th)}</small>`:''}</span><small>${t.min}–${t.max}%</small></li>`).join('')
-    +`<li role="option" id="opt-custom" data-id="custom"><span>Other plant</span><small>set my own</small></li>`;
+  $('#typeList').innerHTML=res.map(t=>`<li role="option" id="opt-${t.id}" data-id="${t.id}"><span>${esc(pName(t))}${t.th?` <small>${esc(TH()?t.en:t.th)}</small>`:''}</span><small>${t.min}–${t.max}%</small></li>`).join('')
+    +`<li role="option" id="opt-custom" data-id="custom"><span>${T('other')}</span><small>${T('setOwn')}</small></li>`;
   $('#typeList').hidden=false;$('#fType').setAttribute('aria-expanded','true');
 }
 function closeList(){$('#typeList').hidden=true;$('#fType').setAttribute('aria-expanded','false');$('#fType').removeAttribute('aria-activedescendant')}
 function pick(id){
-  if(id==='custom'){fType=null;$('#fType').value='Other plant';$('#fCustom').checked=true;custom()}
+  if(id==='custom'){fType=null;$('#fType').value=T('other');$('#fCustom').checked=true;custom()}
   else{
-    fType=typeOf(id);$('#fType').value=fType.en;
+    fType=typeOf(id);$('#fType').value=pName(fType);
     if(!$('#fCustom').checked)setRange(fType.min,fType.max);
     const r=document.querySelector(`input[name=icon][value="${fType.icon}"]`);if(r&&!editId){r.checked=true;preview()}
   }
   typeInfo();closeList();
 }
-$('#fType').addEventListener('focus',e=>list(fType&&e.target.value===fType.en?'':e.target.value));
+$('#fType').addEventListener('focus',e=>list(fType&&e.target.value===pName(fType)?'':e.target.value));
 $('#fType').addEventListener('input',e=>list(e.target.value));
 $('#fType').addEventListener('keydown',e=>{
   const items=[...$('#typeList').children];if($('#typeList').hidden)return;
@@ -356,10 +367,10 @@ $('#fType').addEventListener('blur',()=>setTimeout(closeList,150));
 
 function openForm(typeId,id){
   editId=id||null;const p=id&&find(id);
-  $('#formTitle').textContent=p?'Edit plant':'Add plant';$('#fSave').textContent=p?'Save changes':'Add plant';
+  $('#formTitle').textContent=T(p?'editPlant':'addPlant');$('#fSave').textContent=T(p?'saveChanges':'addPlant');
   fType=typeOf(p?p.typeId:typeId)||null;fImg=p?p.img:'';
   $('#fName').value=p?p.name:'';
-  $('#fType').value=fType?fType.en:(p?'Other plant':'');
+  $('#fType').value=fType?pName(fType):(p?T('other'):'');
   const ic=document.querySelector(`input[name=icon][value="${p?p.icon:(fType?fType.icon:'sprout')}"]`);if(ic)ic.checked=true;
   $('#fCustom').checked=p?(!fType||p.min!==fType.min||p.max!==fType.max):false;
   setRange(p?p.min:(fType?fType.min:35),p?p.max:(fType?fType.max:60));
@@ -371,13 +382,13 @@ $('#form').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('#fName').value.trim(),min=+$('#fMin').value,max=+$('#fMax').value;
   let msg='';
-  if(!name)msg='Give your plant a name.';
-  else if(!fType&&$('#fType').value.trim()!=='Other plant')msg='Pick a plant type from the list, or choose "Other plant".';
-  else if(max-min<10)msg='Keep at least 10% between "water below" and "stop at".';
+  if(!name)msg=T('errName');
+  else if(!fType&&$('#fType').value.trim()!==T('other'))msg=T('errType');
+  else if(max-min<10)msg=T('errRange');
   if(msg){$('#fErr').textContent=msg;$('#fErr').hidden=false;return}
   const data={name,typeId:fType?fType.id:'custom',icon:iconVal(),img:fImg,min,max,auto:$('#fAuto').checked};
-  if(editId){Object.assign(find(editId),data);toast(`${name} updated`)}
-  else{const m=Math.round((min+max)/2);plants.unshift({id:uid(),...data,moisture:m,last:0,hist:[{t:Date.now(),m}],events:[],watering:false});toast(`${name} added`)}
+  if(editId){Object.assign(find(editId),data);toast(T('toastUpdated',name))}
+  else{const m=Math.round((min+max)/2);plants.unshift({id:uid(),...data,moisture:m,last:0,hist:[{t:Date.now(),m}],events:[],watering:false});toast(T('toastAdded',name))}
   save();$('#formDlg').close();location.hash='plants';render();
 });
 
@@ -388,17 +399,19 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-add]'))openForm
 
 /* ---------- plant guide ---------- */
 let gFilter='all';
-$('#libChips').innerHTML=[['all','All']].concat(Object.entries(GROUPS).map(([k,v])=>[k,v.label])).map(([k,l])=>`<button class="chip" data-g="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('');
-$('#groupKey').innerHTML=Object.entries(GROUPS).map(([k,g])=>{
-  const ts=DB.filter(t=>t.g===k),mn=Math.min(...ts.map(t=>t.min)),mx=Math.max(...ts.map(t=>t.max));
-  return `<div class="grp"><b>${g.label}</b> · ${mn}–${mx}%<div class="mini"><i style="left:${mn}%;width:${mx-mn}%"></i></div>${g.desc}</div>`;
-}).join('');
+function guideTop(){
+  $('#libChips').innerHTML=[['all',T('all')]].concat(Object.keys(GROUPS).map(k=>[k,gLabel(k)])).map(([k,l])=>`<button class="chip" data-g="${k}" aria-pressed="${k===gFilter}">${l}</button>`).join('');
+  $('#groupKey').innerHTML=Object.keys(GROUPS).map(k=>{
+    const ts=DB.filter(t=>t.g===k),mn=Math.min(...ts.map(t=>t.min)),mx=Math.max(...ts.map(t=>t.max));
+    return `<div class="grp"><b>${gLabel(k)}</b> · ${mn}–${mx}%<div class="mini"><i style="left:${mn}%;width:${mx-mn}%"></i></div>${gDesc(k)}</div>`;
+  }).join('');
+}
 function renderLib(){
   const q=$('#libSearch').value.trim().toLowerCase();
   const res=DB.filter(t=>(gFilter==='all'||t.g===gFilter)&&(!q||(t.en+' '+t.th+' '+t.sci).toLowerCase().includes(q)));
-  $('#lib').innerHTML=res.length?res.map(t=>`<li><details class="trow"><summary><span class="av">${svgIcon(t.icon)}</span><span class="txt"><b>${esc(t.en)}</b><small>${t.th?esc(t.th):`<i>${esc(t.sci)}</i>`}</small></span><span class="rng">${t.min}–${t.max}%</span></summary>
-    <div class="tbody"><p><span class="k">${GROUPS[t.g].label} · Light:</span> ${esc(t.light)}</p><p>${esc(t.tip)}</p><button class="btn" data-pick="${t.id}">Add to my plants</button></div></details></li>`).join('')
-    :`<li class="empty"><h2>No match</h2><p>Add it as "Other plant" with your own range.</p></li>`;
+  $('#lib').innerHTML=res.length?res.map(t=>`<li><details class="trow"><summary><span class="av">${svgIcon(t.icon)}</span><span class="txt"><b>${esc(pName(t))}</b><small>${t.th?esc(TH()?t.en:t.th):`<i>${esc(t.sci)}</i>`}</small></span><span class="rng">${t.min}–${t.max}%</span></summary>
+    <div class="tbody"><p><span class="k">${gLabel(t.g)} · ${T('light')}</span> ${esc(pLight(t))}</p><p>${esc(pTip(t))}</p><button class="btn" data-pick="${t.id}">${T('addToMine')}</button></div></details></li>`).join('')
+    :`<li class="empty"><h2>${T('noMatchH')}</h2><p>${T('noMatchP')}</p></li>`;
 }
 $('#libSearch').oninput=renderLib;
 $('#libChips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;gFilter=c.dataset.g;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c));renderLib()};
@@ -416,9 +429,24 @@ window.addEventListener('hashchange',route);
 /* ---------- test buttons (bottom of the page) ---------- */
 const root=document.documentElement;
 function isDark(){return root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
-function themeLabel(){$('#themeBtn').textContent=isDark()?'Switch to light theme':'Switch to dark theme'}
+function themeLabel(){$('#themeBtn').textContent=T(isDark()?'themeToLight':'themeToDark')}
 $('#themeBtn').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';themeLabel()};
-$('#resetBtn').onclick=()=>{plants=seed();save();render();toast('Sample data restored')};
+$('#resetBtn').onclick=()=>{plants=seed();save();render();toast(T('toastReset'))};
 
-themeLabel();render();renderLib();route();
+// language button: switches every text on the page and remembers the choice
+function applyLang(){
+  root.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T(e.dataset.i));
+  document.querySelectorAll('[data-iph]').forEach(e=>e.placeholder=T(e.dataset.iph));
+  document.querySelectorAll('[data-ia]').forEach(e=>e.setAttribute('aria-label',T(e.dataset.ia)));
+  $('#langBtn').textContent=T('langBtn');
+  lastToday='';themeLabel();guideTop();renderLib();render();
+}
+$('#langBtn').onclick=()=>{
+  lang=TH()?'en':'th';try{localStorage.setItem('dindee.lang',lang)}catch(e){}
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  applyLang();
+};
+
+applyLang();route();
 }
