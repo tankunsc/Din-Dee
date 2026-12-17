@@ -83,7 +83,7 @@ function seed(){
   ].map(p=>Object.assign(p,makeHistory(p)));
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d)&&d.length)return d}catch(e){}return seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(plants.map(({watering,_g,startM,targetM,doneAt,...p})=>p)))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(plants.map(({watering,_g,startM,targetM,doneAt,draining,...p})=>p)))}catch(e){}}
 let plants=load();
 plants.forEach(p=>{
   p.watering=false;
@@ -186,7 +186,7 @@ $('#list').addEventListener('click',e=>{
 let ticks=0;
 setInterval(()=>{
   for(const p of plants){
-    if(p.watering)continue;
+    if(p.watering||p.draining)continue;
     const t=typeOf(p.typeId),rate=GROUPS[t?t.g:'mod'].rate;
     p.moisture=clamp(p.moisture-rate*(.7+Math.random()*.6),0,100);
     const now=Date.now(),lastH=p.hist[p.hist.length-1];
@@ -432,6 +432,46 @@ function isDark(){return root.dataset.theme?root.dataset.theme==='dark':matchMed
 function themeLabel(){$('#themeBtn').textContent=T(isDark()?'themeToLight':'themeToDark')}
 $('#themeBtn').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';themeLabel()};
 $('#resetBtn').onclick=()=>{plants=seed();save();render();toast(T('toastReset'))};
+
+/* ---------- secret demo controls (for presenting) ----------
+   Keyboard:  D = a random plant WITHOUT auto watering quickly dries to 0%, so you can tap its water button
+              A = a random plant WITH auto watering dries out, then waters itself
+   Phone:     tap the greeting ("Good evening") 3 times = D
+              tap the little plant picture 3 times       = A
+   Nothing on screen shows these exist. */
+function dropTo(p,to,done){
+  p.draining=true;
+  const iv=setInterval(()=>{
+    p.moisture=Math.max(to,p.moisture-3);
+    if(p.moisture<=to){clearInterval(iv);p.draining=false;p.hist.push({t:Date.now(),m:r1(p.moisture)});save();if(done)done()}
+    live();
+  },50);
+}
+const pickOne=list=>list[Math.floor(Math.random()*list.length)];
+function demoDry(){
+  const c=plants.filter(p=>!p.auto&&!p.watering&&!p.draining&&p.moisture>0);
+  if(c.length)dropTo(pickOne(c),0);
+}
+function demoAuto(){
+  const c=plants.filter(p=>p.auto&&!p.watering&&!p.draining);
+  if(!c.length)return;
+  const p=pickOne(c);
+  dropTo(p,Math.max(0,p.min-10),()=>setTimeout(()=>water(p,true),700)); // short pause so people see it's thirsty first
+}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.target.closest('input,textarea,select'))return; // don't trigger while typing a name
+  const k=e.key.toLowerCase();
+  if(k==='d')demoDry();
+  if(k==='a')demoAuto();
+});
+let taps={el:null,n:0,t:0};
+$('#today').addEventListener('click',e=>{
+  const el=e.target.closest('.hello')?'hello':e.target.closest('.art')?'art':null;if(!el)return;
+  const now=Date.now();
+  taps=taps.el===el&&now-taps.t<600?{el,n:taps.n+1,t:now}:{el,n:1,t:now};
+  if(taps.n===3){taps.n=0;if(el==='hello')demoDry();else demoAuto()}
+});
 
 // language button: switches every text on the page and remembers the choice
 function applyLang(){

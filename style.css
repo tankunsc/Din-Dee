@@ -92,7 +92,8 @@ button{cursor:pointer}
 .wbtn>.ic,.wbtn>.tick{grid-area:1/1;position:relative;z-index:2;display:grid;transition:opacity .2s,transform .2s}
 .wfill{display:flex}
 .wfill>.ic,.wfill>.lbl{position:relative;z-index:2;display:inline-flex}
-.wfill>.ic{margin-left:-26px} /* icon sits beside the text without pushing it off centre */
+.wfill{gap:6px}
+.wfill>.ic{margin-left:-12px} /* optical centring: shift by about half the icon so neither the words nor the icon+words look off-centre */
 .tick{opacity:0;transform:scale(.5)}
 .liq{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:1}
 /* the water is a full-size layer pushed down out of view; --f is how full it is (0 to 1).
