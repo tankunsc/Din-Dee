@@ -2,14 +2,16 @@
 // min = water when moisture drops below this %
 // max = stop watering at this %
 // Scale: 0% = sensor in dry air, 100% = sensor in water (after calibration)
-// g = watering group (see GROUPS). rate = how fast soil dries in the demo simulation.
+// g = watering group (see GROUPS).
+// rate = how fast soil dries in the fast demo simulation (every 2 seconds).
+// perHour = roughly how many % the soil dries per hour in real life (used to make the sample history).
 
 const GROUPS={
-  desert:{label:'Desert',rate:.16,desc:'Cacti and succulents. Let the soil dry out fully.'},
-  dry:{label:'Dry-lover',rate:.26,desc:'Tough plants that rot if kept wet.'},
-  mod:{label:'Moderate',rate:.4,desc:'Most foliage plants and herbs. Top of soil dries, then water.'},
-  moist:{label:'Moist',rate:.55,desc:'Wilts quickly when dry. Keep evenly damp.'},
-  wet:{label:'Wet-lover',rate:.7,desc:'Never let these dry out.'}
+  desert:{label:'Desert',rate:.16,perHour:.15,desc:'Cacti and succulents. Let the soil dry out fully.'},
+  dry:{label:'Dry-lover',rate:.26,perHour:.22,desc:'Tough plants that rot if kept wet.'},
+  mod:{label:'Moderate',rate:.4,perHour:.5,desc:'Most foliage plants and herbs. Top of soil dries, then water.'},
+  moist:{label:'Moist',rate:.55,perHour:.7,desc:'Wilts quickly when dry. Keep evenly damp.'},
+  wet:{label:'Wet-lover',rate:.7,perHour:.9,desc:'Never let these dry out.'}
 };
 
 const DB = [

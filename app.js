@@ -18,6 +18,9 @@ const ICONS={
 const DROP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-6.5 7-6.5 11.2a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3z"/></svg>';
 // little potted plant drawn in the summary card
 const ART='<svg class="art" viewBox="0 0 88 96" aria-hidden="true"><path d="M44 58V30" style="stroke:var(--green);stroke-width:3;stroke-linecap:round;fill:none"/><path d="M44 42c-12 0-20-7-20-19 12 0 20 7 20 19z" style="fill:var(--green)"/><path d="M44 48c0-11 8-18 21-18 0 11-8 18-21 18z" style="fill:var(--leaf)"/><path d="M24 58h40l-5 32H29z" style="fill:var(--card);stroke:var(--deep);stroke-width:2.5;stroke-linejoin:round"/><path d="M21 58h46" style="stroke:var(--deep);stroke-width:3;stroke-linecap:round"/><path d="M70 10s-5 6-5 9.5a5 5 0 0 0 10 0C75 16 70 10 70 10z" style="fill:var(--wet);opacity:.75"/></svg>';
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// water that fills a button while watering: the water layer, falling drops, and the icons on top
+const FILL='<span class="liq" aria-hidden="true"><span class="lvl"></span></span><span class="drops" aria-hidden="true"><i></i><i></i><i></i></span>';
 const svgIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||ICONS.sprout}</svg>`;
 
 /* ---------- helpers ---------- */
@@ -36,25 +39,52 @@ const hr=new Date().getHours();
 const greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
 
 /* ---------- data ---------- */
-function makeHist(start,rate){const h=[];let m=start+rate*40;for(let i=0;i<40;i++){h.push(Math.round(m*10)/10);m-=rate*(.7+Math.random()*.6)}return h}
+const r1=v=>Math.round(v*10)/10;
+const HOUR=36e5,DAY=864e5;
+// Makes 30 days of believable sample history, working backwards from the current reading:
+// soil dries faster in the afternoon, and every time it reaches the top of the range, that was a watering.
+function makeHistory(p){
+  const t0=typeOf(p.typeId),rate=GROUPS[t0?t0.g:'mod'].perHour;
+  const hist=[],events=[];
+  let t=Date.now(),m=p.moisture;
+  hist.push({t,m:r1(m)});
+  for(let i=0;i<720;i++){
+    const prev=t-HOUR,h=new Date(prev).getHours();
+    const sun=h>=10&&h<16?1.6:h>=7&&h<19?1:.45;
+    let pm=m+rate*sun*(.7+Math.random()*.6);
+    if(pm>p.max-2){
+      events.push({t:Math.round(t-Math.random()*HOUR*.5),auto:p.auto||Math.random()<.25});
+      pm=Math.max(0,p.min-Math.random()*(p.auto?2:6));
+    }
+    t=prev;m=clamp(pm,0,100);hist.push({t,m:r1(m)});
+  }
+  hist.reverse();events.reverse();
+  return {hist,events,last:events.length?events[events.length-1].t:0};
+}
+// readings from a time until now, with the live reading added at the end
+function series(p,from){const s=p.hist.filter(h=>h.t>=from);s.push({t:Date.now(),m:p.moisture});return s}
 function seed(){
-  const now=Date.now();
   return [
-    {id:uid(),name:'Monty',typeId:'monstera',icon:'leaf',img:'',min:35,max:60,moisture:52,auto:false,last:now-26*36e5,hist:makeHist(52,.4)},
-    {id:uid(),name:'Krapao',typeId:'holybasil',icon:'herb',img:'',min:40,max:65,moisture:36,auto:false,last:now-31*36e5,hist:makeHist(36,.4)},
-    {id:uid(),name:'Spike',typeId:'snake',icon:'grass',img:'',min:15,max:40,moisture:24,auto:true,last:now-9*864e5,hist:makeHist(24,.26)},
-    {id:uid(),name:'Lily',typeId:'peacelily',icon:'flower',img:'',min:45,max:75,moisture:63,auto:true,last:now-5*36e5,hist:makeHist(63,.55)}
-  ];
+    {id:uid(),name:'Monty',typeId:'monstera',icon:'leaf',img:'',min:35,max:60,moisture:52,auto:false},
+    {id:uid(),name:'Krapao',typeId:'holybasil',icon:'herb',img:'',min:40,max:65,moisture:36,auto:false},
+    {id:uid(),name:'Spike',typeId:'snake',icon:'grass',img:'',min:15,max:40,moisture:24,auto:true},
+    {id:uid(),name:'Lily',typeId:'peacelily',icon:'flower',img:'',min:45,max:75,moisture:63,auto:true}
+  ].map(p=>Object.assign(p,makeHistory(p)));
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d)&&d.length)return d}catch(e){}return seed()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(plants.map(({watering,_g,...p})=>p)))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(plants.map(({watering,_g,startM,targetM,doneAt,...p})=>p)))}catch(e){}}
 let plants=load();
-plants.forEach(p=>p.watering=false);
+plants.forEach(p=>{
+  p.watering=false;
+  // data saved by the older version kept history as plain numbers: rebuild it with dates
+  if(!Array.isArray(p.hist)||typeof p.hist[0]!=='object')Object.assign(p,makeHistory(p));
+  if(!Array.isArray(p.events))p.events=[];
+});
 
 /* ---------- plant list ---------- */
 const C=2*Math.PI*26; // ring circumference
 // 'a' = needs attention, 'b' = doing fine. A plant keeps its group while watering so rows don't jump.
-function groupOf(p){if(!p.watering||!p._g)p._g=status(p)==='ok'?'b':'a';return p._g}
+function groupOf(p){if(!(p.watering||settling(p))||!p._g)p._g=status(p)==='ok'?'b':'a';return p._g}
 const groupSig=()=>plants.map(p=>p.id+groupOf(p)).join();
 let sig='';
 
@@ -62,7 +92,7 @@ function rowHTML(p){
   return `<li class="row" data-id="${p.id}">
     <button class="rowmain" data-act="open"><span class="ring"><svg class="arc" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="trk"/><circle cx="30" cy="30" r="26" class="val" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}"/></svg>${avatar(p)}</span>
       <span class="txt"><b>${esc(p.name)}</b><small><span class="st"></span> · <span class="pc"></span><span class="au"></span></small></span></button>
-    <button class="wbtn" data-act="water" aria-label="Water ${esc(p.name)}">${DROP}</button></li>`;
+    <button class="wbtn" data-act="water" aria-label="Water ${esc(p.name)}">${FILL}<span class="ic">${DROP}</span><span class="tick">${CHECK}</span></button></li>`;
 }
 function render(){
   sig=groupSig();
@@ -82,12 +112,12 @@ function live(){
   for(const p of plants){
     const r=document.querySelector(`.row[data-id="${p.id}"]`);if(!r)continue;
     const s=status(p);
-    r.className='row '+s+(p.watering?' busy':'');
+    r.className='row '+s+fillClass(p);
     r.querySelector('.val').style.strokeDashoffset=(C*(1-clamp(p.moisture,0,100)/100)).toFixed(1);
     r.querySelector('.st').textContent=p.watering?'Watering':statusText[s];
     r.querySelector('.pc').textContent=Math.round(p.moisture)+'%';
     r.querySelector('.au').textContent=p.auto?' · Auto':'';
-    r.querySelector('.wbtn').disabled=p.watering;
+    const wb=r.querySelector('.wbtn');wb.disabled=p.watering;wb.style.setProperty('--lvl',level(p)+'%');
   }
   today();
   if(openId&&$('#detailDlg').open)liveDetail();
@@ -113,13 +143,23 @@ function today(){
 $('#today').addEventListener('click',e=>{if(e.target.closest('#waterAll'))plants.filter(p=>status(p)==='dry').forEach(p=>water(p,false))});
 
 /* ---------- watering ---------- */
+// how full the water button is (0-100%): rises with the soil moisture while watering,
+// stays full for a moment with a tick when done, then drains away
+function level(p){
+  if(p.watering)return Math.round(14+86*clamp((p.moisture-p.startM)/Math.max(1,p.targetM-p.startM),0,1));
+  return justDone(p)?100:0;
+}
+const justDone=p=>p.doneAt&&Date.now()-p.doneAt<1100;
+const settling=p=>p.doneAt&&Date.now()-p.doneAt<1900; // still showing the animation, so the row stays where it is
+const fillClass=p=>(p.watering?' busy':'')+(justDone(p)?' done':'')+(p.watering||settling(p)?' anim':'')+(level(p)>55?' deep':'');
 function water(p,isAuto){
   if(p.watering)return;
-  groupOf(p);p.watering=true;live();
   const target=Math.min(p.max-3,100);
+  p.startM=p.moisture;p.targetM=target;p.doneAt=0;
+  groupOf(p);p.watering=true;p.hist.push({t:Date.now(),m:r1(p.moisture)});live();
   const iv=setInterval(()=>{
-    p.moisture=Math.min(target,p.moisture+2.2);
-    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.last=Date.now();save();toast(isAuto?`Auto watered ${p.name}`:`${p.name} has been watered`)}
+    p.moisture=Math.min(target,p.moisture+1.2);
+    if(p.moisture>=target){clearInterval(iv);p.watering=false;p.doneAt=Date.now();setTimeout(live,1150);setTimeout(live,1950);p.last=Date.now();p.hist.push({t:p.last,m:r1(p.moisture)});p.events.push({t:p.last,auto:!!isAuto});if(p.events.length>300)p.events.shift();save();toast(isAuto?`Auto watered ${p.name}`:`${p.name} has been watered`)}
     live();
   },110);
 }
@@ -138,7 +178,9 @@ setInterval(()=>{
     if(p.watering)continue;
     const t=typeOf(p.typeId),rate=GROUPS[t?t.g:'mod'].rate;
     p.moisture=clamp(p.moisture-rate*(.7+Math.random()*.6),0,100);
-    p.hist.push(Math.round(p.moisture*10)/10);if(p.hist.length>60)p.hist.shift();
+    const now=Date.now(),lastH=p.hist[p.hist.length-1];
+    if(!lastH||now-lastH.t>=10*60e3)p.hist.push({t:now,m:r1(p.moisture)});
+    while(p.hist.length>1500||(p.hist.length&&p.hist[0].t<now-31*DAY))p.hist.shift();
     if(p.auto&&p.moisture<p.min)water(p,true);
   }
   live();if(++ticks%5===0)save();
@@ -153,18 +195,19 @@ function openDetail(id){
   const p=find(id);if(!p)return;openId=id;
   const t=typeOf(p.typeId);
   $('#detailBody').innerHTML=`
-    <div class="dtop">${avatar(p)}<div><h2>${esc(p.name)}</h2><p>${typeLine(t)}</p></div></div>
+    <div class="dtop">${avatar(p)}<div><h2>${esc(p.name)}</h2><p>${typeLine(t)}</p><p id="dLast"></p></div></div>
     <div class="gauge">
       <div class="num"><b id="dPct"></b><span class="pill" id="dPill"></span></div>
       <div class="track" aria-hidden="true"><i class="band" style="left:${p.min}%;width:${p.max-p.min}%"></i><i class="fill" id="dFill"></i></div>
       <div class="scale"><span>Dry</span><span>Ideal ${p.min}–${p.max}%</span><span>Wet</span></div>
     </div>
-    <button class="btn wide" id="dWater">${DROP}<span>Water now</span></button>
+    <button class="btn wide wfill" id="dWater">${FILL}<span class="ic">${DROP}</span><span class="lbl">Water now</span></button>
     <label class="setting"><span><b>Auto watering</b><small>Waters by itself below ${p.min}%</small></span><input type="checkbox" id="dAuto" ${p.auto?'checked':''}><span class="sw"></span></label>
-    <div class="chart"><div class="cap"><span>Recent moisture</span><span id="dLast"></span></div><div id="dChart"></div></div>
+    <button class="chart" id="dChartBtn"><span class="cap"><span>Last 24 hours</span><span class="more">See history ›</span></span><span id="dChart"></span></button>
     ${t?`<div class="care"><h3>Care</h3><p><span class="k">Light:</span> ${esc(t.light)}</p><p>${esc(t.tip)}</p></div>`:''}
     <div class="two"><button class="btn ghost" id="editBtn">Edit</button><button class="btn danger" id="delBtn">Delete</button></div>`;
   $('#dWater').onclick=()=>water(p,false);
+  $('#dChartBtn').onclick=()=>openHistory(id);
   $('#dAuto').onchange=e=>{p.auto=e.target.checked;save();live();toast(p.auto?`Auto watering on for ${p.name}`:`Auto watering off for ${p.name}`)};
   $('#editBtn').onclick=()=>{$('#detailDlg').close();openForm(null,id)};
   let armed=false;
@@ -176,8 +219,8 @@ function openDetail(id){
   $('#detailDlg').showModal();
 }
 function spark(p){
-  const hs=p.hist.slice(-60),n=hs.length;if(n<2)return'';
-  const pts=hs.map((v,i)=>`${(i/(n-1)*300).toFixed(1)},${(100-v).toFixed(1)}`).join(' ');
+  const now=Date.now(),from=now-DAY,hs=series(p,from);if(hs.length<2)return'';
+  const pts=hs.map(h=>`${((h.t-from)/DAY*300).toFixed(1)},${(100-h.m).toFixed(1)}`).join(' ');
   return `<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Moisture over recent readings"><rect x="0" y="${100-p.max}" width="300" height="${p.max-p.min}" style="fill:var(--band)"/><polyline points="${pts}" style="fill:none;stroke:var(--green);stroke-width:2.5;stroke-linejoin:round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function liveDetail(){
@@ -188,9 +231,74 @@ function liveDetail(){
   const f=$('#dFill');f.className='fill '+s;f.style.width=`calc(${clamp(p.moisture,0,100)}% - 6px)`;
   $('#dChart').innerHTML=spark(p);
   $('#dLast').textContent='Watered '+ago(p.last);
-  const b=$('#dWater');b.disabled=p.watering;b.classList.toggle('busy',p.watering);b.querySelector('span').textContent=p.watering?'Watering…':'Water now';
+  if(histId===p.id&&$('#histDlg').open&&!scrubbing)drawBig();
+  const b=$('#dWater');b.disabled=p.watering;b.className='btn wide wfill'+fillClass(p);b.style.setProperty('--lvl',level(p)+'%');b.querySelector('.lbl').textContent=p.watering?'Watering…':justDone(p)?'Watered':'Water now';
 }
 $('#detailDlg').addEventListener('close',()=>{openId=null});
+
+/* ---------- history sheet (big graph with dates) ---------- */
+let histId=null,range=1,scrubbing=false,sel=null;
+const fmtDay=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const fmtTime=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const fmtWhen=t=>Date.now()-t<60e3?'Now':fmtDay(t)+', '+fmtTime(t);
+function openHistory(id){
+  histId=id;range=1;sel=null;
+  const p=find(id);$('#hTitle').textContent=p.name+"'s history";
+  segs();$('#histDlg').showModal();drawBig();
+}
+function segs(){document.querySelectorAll('#hSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===range))}
+$('#hSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=+b.dataset.r;sel=null;segs();drawBig()};
+$('#histDlg').addEventListener('close',()=>{histId=null;sel=null});
+
+function drawBig(){
+  const p=find(histId);if(!p)return;
+  const box=$('#hChart'),W=Math.max(260,box.clientWidth),H=230,L=36,R=12,T=10,B=34;
+  const now=Date.now(),from=now-range*DAY,pts=series(p,from);
+  const x=t=>L+(t-from)/(now-from)*(W-L-R),y=m=>T+(1-m/100)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Soil moisture over the last ${range===1?'24 hours':range+' days'}">`;
+  s+=`<rect x="${L}" y="${y(p.max)}" width="${W-L-R}" height="${y(p.min)-y(p.max)}" style="fill:var(--band)"/>`;
+  for(const v of [0,25,50,75,100])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" class="ax">${v}%</text>`;
+  // date / time labels along the bottom
+  const ticks=[],d=new Date(from);
+  if(range===1){d.setMinutes(0,0,0);d.setHours(Math.ceil(d.getHours()/6)*6);for(;d.getTime()<=now;d.setHours(d.getHours()+6))ticks.push([d.getTime(),fmtTime(d)])}
+  else{d.setHours(0,0,0,0);d.setDate(d.getDate()+1);const step=range===7?1:7;for(;d.getTime()<=now;d.setDate(d.getDate()+step))ticks.push([d.getTime(),range===7?[d.toLocaleDateString('en-GB',{weekday:'short'}),d.getDate()]:[d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})]])}
+  for(const [t,l] of ticks){const X=x(t);s+=`<line x1="${X}" x2="${X}" y1="${T}" y2="${H-B}" style="stroke:var(--line);stroke-dasharray:2 4"/>`;
+    const lines=Array.isArray(l)?l:[l],an=X<L+22?'start':X>W-R-22?'end':'middle';s+=lines.map((w,i)=>`<text x="${X}" y="${H-B+15+i*13}" text-anchor="${an}" class="ax">${w}</text>`).join('')}
+  const line=pts.map((h,i)=>`${i?'L':'M'}${x(h.t).toFixed(1)},${y(h.m).toFixed(1)}`).join('');
+  s+=`<path d="${line}L${x(now).toFixed(1)},${y(0)}L${x(pts[0].t).toFixed(1)},${y(0)}Z" style="fill:var(--green);opacity:.1"/>`;
+  s+=`<path d="${line}" style="fill:none;stroke:var(--green);stroke-width:2.2;stroke-linejoin:round"/>`;
+  const evs=p.events.filter(e=>e.t>=from);
+  for(const e of evs)s+=`<circle cx="${x(e.t)}" cy="${y(0)}" r="4" style="fill:var(--wet)"/>`;
+  s+=`<g id="hMark" style="display:none"><line y1="${T}" y2="${H-B}" style="stroke:var(--ink);stroke-width:1.2"/><circle r="5.5" style="fill:var(--card);stroke:var(--ink);stroke-width:2.2"/></g></svg>`;
+  box.innerHTML=s;
+  const svg=box.firstChild;
+  // touch or drag across the graph to read any point
+  const show=ev=>{
+    const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*(W/r.width);
+    const t=from+(clamp(px,L,W-R)-L)/(W-L-R)*(now-from);
+    let best=pts[0];for(const h of pts)if(Math.abs(h.t-t)<Math.abs(best.t-t))best=h;
+    sel=best;mark(best);readout(p,best);
+  };
+  const mark=h=>{const g=svg.querySelector('#hMark');g.style.display='';g.querySelector('line').setAttribute('x1',x(h.t));g.querySelector('line').setAttribute('x2',x(h.t));const c=g.querySelector('circle');c.setAttribute('cx',x(h.t));c.setAttribute('cy',y(h.m))};
+  svg.addEventListener('pointerdown',ev=>{scrubbing=true;show(ev)});
+  svg.addEventListener('pointermove',ev=>{if(scrubbing||ev.pointerType==='mouse')show(ev)});
+  const stop=()=>{scrubbing=false};
+  svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);
+  if(sel&&sel.t>=from)mark(sel);
+  readout(p,sel&&sel.t>=from?sel:pts[pts.length-1]);
+  // numbers for this period
+  const inside=pts.filter(h=>h.m>=p.min&&h.m<=p.max).length;
+  const avg=pts.reduce((a,h)=>a+h.m,0)/pts.length;
+  $('#hStats').innerHTML=`<div><b>${Math.round(avg)}%</b><span>average</span></div><div><b>${Math.round(inside/pts.length*100)}%</b><span>of the time in ideal range</span></div><div><b>${evs.length}</b><span>${evs.length===1?'watering':'waterings'}</span></div>`;
+  $('#hLog').innerHTML=evs.length?evs.slice().reverse().slice(0,12).map(e=>`<li><span>${fmtDay(e.t)} · ${fmtTime(e.t)}</span><small>${e.auto?'Auto':'By you'}</small></li>`).join(''):'<li><span>No watering in this period</span></li>';
+}
+function readout(p,h){
+  const s=h.m<p.min?'too dry':h.m>p.max?'too wet':'in ideal range';
+  $('#hVal').textContent=Math.round(h.m)+'%';
+  $('#hWhen').textContent=`${fmtWhen(h.t)} · ${s}`;
+}
+const histRO=new ResizeObserver(()=>{if(histId&&$('#histDlg').open)drawBig()});
+histRO.observe($('#hChart'));
 
 /* ---------- add / edit sheet ---------- */
 let editId=null,fType=null,fImg='',active=-1;
@@ -269,7 +377,7 @@ $('#form').addEventListener('submit',e=>{
   if(msg){$('#fErr').textContent=msg;$('#fErr').hidden=false;return}
   const data={name,typeId:fType?fType.id:'custom',icon:iconVal(),img:fImg,min,max,auto:$('#fAuto').checked};
   if(editId){Object.assign(find(editId),data);toast(`${name} updated`)}
-  else{const m=Math.round((min+max)/2);plants.unshift({id:uid(),...data,moisture:m,last:0,hist:[m],watering:false});toast(`${name} added`)}
+  else{const m=Math.round((min+max)/2);plants.unshift({id:uid(),...data,moisture:m,last:0,hist:[{t:Date.now(),m}],events:[],watering:false});toast(`${name} added`)}
   save();$('#formDlg').close();location.hash='plants';render();
 });
 

@@ -84,9 +84,36 @@ button{cursor:pointer}
 .wbtn svg{width:24px;height:24px}
 .wbtn:active{transform:scale(.94)}
 .row.dry .wbtn{background:var(--green);color:var(--on)}
-.wbtn[disabled]{background:var(--wetbg);color:var(--wet);cursor:default}
-.row.busy .wbtn svg,.btn.busy svg{animation:drip .9s ease-in-out infinite}
-@keyframes drip{50%{transform:translateY(3px)}}
+.wbtn[disabled]{cursor:default}
+
+/* ---------- water-fill animation (round button and "Water now") ---------- */
+:root{--water:light-dark(#4a8ad8,#4c8fd8);--crest:light-dark(#a8d6f7,#7ab8ea)}
+.wbtn,.wfill{position:relative;display:grid;place-items:center}
+.wbtn>.ic,.wbtn>.tick{grid-area:1/1;position:relative;z-index:2;display:grid;transition:opacity .2s,transform .2s}
+.wfill{display:flex}
+.wfill>.ic,.wfill>.lbl{position:relative;z-index:2;display:inline-flex}
+.tick{opacity:0;transform:scale(.5)}
+.liq{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:1}
+.lvl{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,0%);background:var(--water);transition:height .3s linear}
+/* two waves on the water surface: a light one behind, the water colour in front */
+.lvl::before,.lvl::after{content:"";position:absolute;left:0;bottom:calc(100% - 1px);width:calc(100% + 88px);height:9px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V10 H0z'/%3E%3C/svg%3E") repeat-x 0 0/44px 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q10 0 20 5 T40 5 V10 H0z'/%3E%3C/svg%3E") repeat-x 0 0/44px 100%;animation:wave 1.3s linear infinite}
+.lvl::before,.lvl::after{display:none}
+.anim .lvl::before,.anim .lvl::after,.anim.wfill .lvl::before,.anim.wfill .lvl::after{display:block}
+.lvl::before{background:var(--crest);height:11px;animation-duration:2.1s;animation-direction:reverse}
+.lvl::after{background:var(--water)}
+@keyframes wave{to{transform:translateX(-44px)}}
+.row.busy .wbtn,.row.done .wbtn,.wfill.busy,.wfill.done{background:var(--wetbg);color:var(--wet)}
+.row.deep .wbtn,.wfill.deep{color:#fff}
+.row.done .wbtn>.ic{opacity:0;transform:scale(.5)}
+.row.done .wbtn>.tick{opacity:1;transform:none}
+.done .lvl{transition:height .5s ease-in}
+/* drops falling in from above */
+.drops{position:absolute;left:50%;top:-20px;width:0;height:0;z-index:3;display:none}
+.busy .drops,.busy.wfill .drops{display:block}
+.drops i{position:absolute;left:-3px;top:0;width:7px;height:10px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--water);opacity:0;animation:fall .75s ease-in infinite}
+.drops i:nth-child(2){left:-9px;animation-delay:.25s}
+.drops i:nth-child(3){left:3px;animation-delay:.5s}
+@keyframes fall{0%{transform:translateY(0) scale(.7);opacity:0}20%{opacity:1}100%{transform:translateY(46px) scale(1);opacity:0}}
 
 .empty{text-align:center;padding:40px 20px;color:var(--mute)}
 .empty h2{color:var(--ink);font-size:22px;margin-bottom:6px}
@@ -158,8 +185,35 @@ dialog::backdrop{background:#0b1a1166}
 .track .fill{position:absolute;left:3px;top:3px;bottom:3px;border-radius:99px;background:var(--green);transition:width .4s ease,background .3s}
 .track .fill.dry{background:var(--sun)}.track .fill.wet,.track .fill.busy{background:var(--wet)}
 .scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.chart{display:block;width:100%;text-align:left;background:none;border:0;padding:0;border-radius:16px}
 .chart .cap{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:8px}
+.chart .more{color:var(--green);font-weight:600}
 .chart svg{width:100%;height:110px;display:block;border-radius:14px;background:var(--soft)}
+.dtop #dLast{font-size:14px}
+
+/* history sheet */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--soft);border-radius:999px;padding:4px}
+.seg button{min-height:42px;border:0;border-radius:999px;background:none;font-weight:600;font-size:15px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--deep);box-shadow:0 1px 4px #0002}
+.readout{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:-6px}
+.readout b{font:700 42px/1 Outfit,sans-serif}
+.readout span{color:var(--mute);font-size:15px}
+.bigchart{min-height:230px}
+.bigchart svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.bigchart .ax{font:12px Figtree,sans-serif;fill:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:8px 0 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.key .kb{background:var(--band)}.key .kw{background:var(--wet);border-radius:50%}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hstats div{background:var(--soft);border-radius:16px;padding:12px}
+.hstats b{display:block;font:700 22px Outfit,sans-serif}
+.hstats span{font-size:13px;color:var(--mute);line-height:1.3;display:block}
+.lh{font-size:17px;margin-bottom:4px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.log li:last-child{border-bottom:0}
+.log small{color:var(--mute);font-size:14px}
+.hint{margin:-4px 0 8px;font-size:14px;color:var(--mute)}
 .care h3{font-size:17px;margin-bottom:8px}
 .care p{margin:0 0 6px;font-size:15px}
 .care .k{color:var(--mute)}
